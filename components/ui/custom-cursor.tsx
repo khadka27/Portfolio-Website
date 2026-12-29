@@ -184,6 +184,7 @@ export default function CustomCursor() {
                 stroke="var(--primary)"
                 strokeWidth="2.5"
                 strokeLinecap="round"
+                initial={{ scale: 1, opacity: 0 }}
                 animate={{
                   scale: (isClicking || isHovered) ? [1, 1.4, 1] : 1,
                   opacity: (isClicking || isHovered) ? 1 : 0,

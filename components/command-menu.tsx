@@ -16,6 +16,8 @@ import {
   Instagram,
   CornerDownLeft,
   Gamepad,
+  SlidersHorizontal,
+  Trophy,
 } from "lucide-react";
 import { siteConfig } from "@/lib/site";
 
@@ -37,25 +39,49 @@ export default function CommandMenu() {
   
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const prevFocusRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
 
-  // Toggle command menu visibility on Ctrl+K / Cmd+K
+  // Toggle command menu visibility on Ctrl+K / Cmd+K or header button event
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        setOpen((prev) => !prev);
+        setOpen((prev) => {
+          if (!prev && document.activeElement instanceof HTMLElement) {
+            prevFocusRef.current = document.activeElement;
+          }
+          return !prev;
+        });
+      } else if (e.key === "Escape") {
+        setOpen(false);
       }
     };
+    const handleOpenEvent = () => {
+      if (document.activeElement instanceof HTMLElement) {
+        prevFocusRef.current = document.activeElement;
+      }
+      setOpen(true);
+    };
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("open-command-menu", handleOpenEvent);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("open-command-menu", handleOpenEvent);
+    };
   }, []);
 
-  // Handle focus when menu opens
+  // Handle focus when menu opens / restore when closing
   useEffect(() => {
     if (open) {
+      wasOpenRef.current = true;
       setTimeout(() => inputRef.current?.focus(), 50);
       setSearch("");
       setSelectedIndex(0);
+    } else if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      prevFocusRef.current?.focus();
+      prevFocusRef.current = null;
     }
   }, [open]);
 
@@ -114,6 +140,28 @@ export default function CommandMenu() {
     { id: "nav-contact",    title: "Go to Contact",    category: "Navigation", icon: Hash, action: () => scrollToSection("contact") },
 
     // Actions
+    {
+      id: "action-settings",
+      title: "Open Appearance Settings",
+      category: "Actions",
+      icon: SlidersHorizontal,
+      action: () => {
+        closeMenu();
+        window.dispatchEvent(new CustomEvent("open-theme-configurator"));
+      },
+      shortcut: "S",
+    },
+    {
+      id: "action-achievements",
+      title: "View Achievements",
+      category: "Actions",
+      icon: Trophy,
+      action: () => {
+        closeMenu();
+        window.dispatchEvent(new CustomEvent("open-achievements"));
+      },
+      shortcut: "A",
+    },
     {
       id: "action-arcade",
       title: "Launch Retro Arcade Game",
@@ -200,22 +248,14 @@ export default function CommandMenu() {
 
   return (
     <>
-      {/* Search hint badge positioned globally on desktop (shifted left to clear Achievements button) */}
-      <button
-        onClick={() => setOpen(true)}
-        className="hidden md:flex fixed bottom-5 left-[68px] z-[55] items-center gap-2 rounded-xl border border-border bg-card/85 backdrop-blur-md px-3.5 py-2.5 text-[11px] font-bold uppercase tracking-wider text-muted-foreground hover:text-primary hover:border-primary/40 hover:bg-primary/5 transition-all shadow-md cursor-pointer"
-        aria-label="Open Command Menu"
-      >
-        <Search className="h-3.5 w-3.5 text-primary" />
-        Search Site
-        <kbd className="inline-flex h-5 items-center gap-0.5 rounded border border-border/80 bg-muted px-1.5 font-mono text-[9px] font-bold">
-          <span>⌘</span>K
-        </kbd>
-      </button>
-
       <AnimatePresence>
         {open && (
-          <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Command menu"
+            className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+          >
             
             {/* Backdrop overlay */}
             <motion.div

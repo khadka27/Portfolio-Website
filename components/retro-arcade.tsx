@@ -25,6 +25,19 @@ export default function RetroArcade() {
   const [highScore, setHighScore] = useState(0);
 
   const gameLoopRef = useRef<NodeJS.Timeout | null>(null);
+  const prevFocusRef = useRef<HTMLElement | null>(null);
+  const wasOpenRef = useRef(false);
+
+  // Restore focus when closing arcade modal
+  useEffect(() => {
+    if (isOpen) {
+      wasOpenRef.current = true;
+    } else if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      prevFocusRef.current?.focus();
+      prevFocusRef.current = null;
+    }
+  }, [isOpen]);
 
   // Load high score
   useEffect(() => {
@@ -37,6 +50,9 @@ export default function RetroArcade() {
   // Listen to open arcade event (e.g. from CLI or custom buttons)
   useEffect(() => {
     const handleOpenArcade = () => {
+      if (document.activeElement instanceof HTMLElement) {
+        prevFocusRef.current = document.activeElement;
+      }
       setIsOpen(true);
     };
     window.addEventListener("open-retro-arcade", handleOpenArcade);
@@ -210,10 +226,12 @@ export default function RetroArcade() {
               <span>ARCADE_SHELL v0.9</span>
             </div>
             <button
+              type="button"
               onClick={() => {
                 setIsOpen(false);
                 setIsPlaying(false);
               }}
+              aria-label="Close Snake game"
               className="text-muted-foreground hover:text-red-500 transition-colors cursor-pointer"
             >
               <X className="h-4.5 w-4.5" />

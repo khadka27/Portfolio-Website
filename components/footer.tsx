@@ -47,7 +47,7 @@ export default function Footer() {
   };
 
   return (
-    <footer className="relative border-t border-border/50 bg-[var(--card)]/90 backdrop-blur-md overflow-hidden select-none">
+    <footer className="relative border-t border-border bg-card overflow-hidden">
       
       {/* Top Accent Orange Glow Strip */}
       <div className="absolute inset-x-0 top-0 h-[1.5px] bg-gradient-to-r from-transparent via-primary/50 to-transparent" />
@@ -56,7 +56,7 @@ export default function Footer() {
       <div aria-hidden className="pointer-events-none absolute left-[15%] bottom-0 h-44 w-80 rounded-full bg-primary/5 blur-[80px]" />
       <div aria-hidden className="pointer-events-none absolute right-[15%] top-0 h-44 w-80 rounded-full bg-amber-500/5 blur-[90px]" />
 
-      <div className="page-shell py-14 pb-28 md:pb-14 relative z-10">
+      <div className="page-shell py-14 pb-24 md:pb-14 relative z-10">
         
         {/* Main 3-Column Layout Grid */}
         <div className="grid grid-cols-1 md:grid-cols-12 gap-10 border-b border-border/40 pb-10">

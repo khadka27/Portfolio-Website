@@ -6,16 +6,28 @@ import { Sliders, X, Eye, EyeOff, LayoutGrid, Type, ShieldCheck } from "lucide-r
 
 export default function ThemeConfigurator() {
   const [isOpen, setIsOpen] = useState(false);
-  const [hue, setHue] = useState(24); // Default orange
+  const [hue, setHue] = useState(21); // Default warm orange
   const [radius, setRadius] = useState(12); // Default 0.75rem (12px)
   const [showGrid, setShowGrid] = useState(false);
   const [devFont, setDevFont] = useState(false);
 
-  // Apply customizations dynamically to :root
   useEffect(() => {
+    const onOpen = () => setIsOpen(true);
+    window.addEventListener("open-theme-configurator", onOpen);
+    return () => window.removeEventListener("open-theme-configurator", onOpen);
+  }, []);
+
+  // Apply customizations dynamically to :root (only when changed from default)
+  useEffect(() => {
+    if (hue === 21) {
+      document.documentElement.style.removeProperty("--primary-hue");
+      document.documentElement.style.removeProperty("--primary");
+      document.documentElement.style.removeProperty("--ring");
+      return;
+    }
     document.documentElement.style.setProperty("--primary-hue", `${hue}`);
-    document.documentElement.style.setProperty("--primary", `hsl(${hue} 95% 53%)`);
-    document.documentElement.style.setProperty("--ring", `hsl(${hue} 95% 53%)`);
+    document.documentElement.style.setProperty("--primary", `hsl(${hue} 95% 60%)`);
+    document.documentElement.style.setProperty("--ring", `hsl(${hue} 95% 60%)`);
   }, [hue]);
 
   useEffect(() => {
@@ -40,19 +52,7 @@ export default function ThemeConfigurator() {
 
   return (
     <>
-      {/* Floating Configurator Toggle Button (Bottom-right FAB position) */}
-      <div className="fixed bottom-24 md:bottom-6 right-4 md:right-6 z-50 flex flex-col items-center">
-        <button
-          onClick={() => setIsOpen(true)}
-          className="group relative flex items-center justify-center w-10 h-10 rounded-xl bg-card border border-border hover:border-primary/50 text-muted-foreground hover:text-primary transition-all duration-200 shadow-md cursor-pointer overflow-hidden"
-          title="Open Theme Settings"
-        >
-          <div className="absolute inset-0 bg-primary/0 group-hover:bg-primary/5 transition-colors duration-200" />
-          <Sliders className="h-4.5 w-4.5 group-hover:rotate-45 transition-transform duration-300" />
-        </button>
-      </div>
-
-      {/* Drawer Overlay Panel */}
+      {/* Drawer Overlay Panel (opened from Header settings or Mobile menu) */}
       <AnimatePresence>
         {isOpen && (
           <>
@@ -188,7 +188,7 @@ export default function ThemeConfigurator() {
                 </div>
                 <button
                   onClick={() => {
-                    setHue(24);
+                    setHue(21);
                     setRadius(12);
                     setShowGrid(false);
                     setDevFont(false);

@@ -54,8 +54,8 @@ export default function SpotifyWidget() {
     return () => clearInterval(id);
   }, []);
 
-  // Only show if music is playing (or in demo with no API key, show offline state)
-  if (!data) return null;
+  // Only show when a track is actively playing so the hero stays clean
+  if (!data || !data.isPlaying) return null;
 
   return (
     <AnimatePresence>

@@ -1,82 +1,158 @@
 import { NextResponse } from "next/server";
 
-const MOCK_EVENTS = [
-  { type: "PushEvent", repo: "khadka27/Portfolio-Website", message: "fix: mobile view improvements", time: "2 min ago", branch: "main" },
-  { type: "CreateEvent", repo: "khadka27/nextjs-saas-starter", message: "Created branch feature/auth", time: "1 hr ago", branch: "feature/auth" },
-  { type: "PullRequestEvent", repo: "khadka27/ecom-platform", message: "Opened PR: Add Khalti payment integration", time: "3 hrs ago", branch: "feature/khalti" },
-  { type: "PushEvent", repo: "khadka27/real-time-chat", message: "feat: implement socket.io rooms", time: "5 hrs ago", branch: "main" },
-  { type: "WatchEvent", repo: "vercel/next.js", message: "Starred vercel/next.js", time: "8 hrs ago", branch: "" },
-  { type: "PushEvent", repo: "khadka27/admin-dashboard", message: "refactor: clean up prisma schema", time: "1 day ago", branch: "dev" },
-  { type: "PullRequestEvent", repo: "khadka27/ecom-platform", message: "Merged PR: Stripe webhook handler", time: "1 day ago", branch: "main" },
-  { type: "CreateEvent", repo: "khadka27/api-boilerplate", message: "Created repository api-boilerplate", time: "2 days ago", branch: "main" },
-];
+export interface GitHubActivityEvent {
+  id: string;
+  type: string;
+  repo: string;
+  message: string;
+  branch: string;
+  created_at: string;
+  url: string | null;
+  time: string;
+}
+
+function formatRelative(iso: string): string {
+  const created = new Date(iso);
+  if (Number.isNaN(created.getTime())) return "";
+  const diff = Math.max(0, Date.now() - created.getTime());
+  const mins = Math.floor(diff / 60000);
+  const hrs = Math.floor(mins / 60);
+  const days = Math.floor(hrs / 24);
+  if (days > 0) return `${days}d ago`;
+  if (hrs > 0) return `${hrs}h ago`;
+  if (mins > 0) return `${mins}m ago`;
+  return "just now";
+}
+
+function eventUrl(e: any): string | null {
+  const repoName: string = e?.repo?.name || "";
+  if (!repoName) return null;
+  const base = `https://github.com/${repoName}`;
+  if (e.type === "PullRequestEvent" && e.payload?.pull_request?.html_url) {
+    return e.payload.pull_request.html_url;
+  }
+  if (e.type === "ReleaseEvent" && e.payload?.release?.html_url) {
+    return e.payload.release.html_url;
+  }
+  if (e.type === "PushEvent") {
+    const branch = e.payload?.ref?.replace("refs/heads/", "");
+    return branch ? `${base}/tree/${encodeURIComponent(branch)}` : base;
+  }
+  return base;
+}
+
+const ALLOWED_TYPES = new Set([
+  "PushEvent",
+  "CreateEvent",
+  "PullRequestEvent",
+  "ReleaseEvent",
+  "WatchEvent",
+  "ForkEvent",
+]);
 
 export async function GET() {
   const token = process.env.GITHUB_TOKEN;
+  const headers: Record<string, string> = {
+    Accept: "application/vnd.github.v3+json",
+  };
+  if (token) headers.Authorization = `token ${token}`;
 
-  if (token) {
-    try {
-      const res = await fetch(
-        "https://api.github.com/users/khadka27/events/public?per_page=15",
-        {
-          headers: {
-            Authorization: `token ${token}`,
-            Accept: "application/vnd.github.v3+json",
-          },
-          next: { revalidate: 300 },
-        }
-      );
+  const ctrl = new AbortController();
+  const tid = setTimeout(() => ctrl.abort(), 4500);
 
-      if (res.ok) {
-        const events = await res.json();
+  try {
+    const res = await fetch(
+      "https://api.github.com/users/khadka27/events/public?per_page=30",
+      {
+        headers,
+        next: { revalidate: 300 },
+        signal: ctrl.signal,
+      }
+    );
 
-        const mapped = events
-          .filter((e: any) => ["PushEvent", "CreateEvent", "PullRequestEvent", "WatchEvent", "ForkEvent"].includes(e.type))
-          .slice(0, 10)
-          .map((e: any) => {
-            let message = "";
-            let branch = "";
+    if (res.ok) {
+      const rawEvents = await res.json();
+      if (Array.isArray(rawEvents)) {
+        const seen = new Set<string>();
+        const mapped: GitHubActivityEvent[] = [];
 
-            if (e.type === "PushEvent") {
-              const commits = e.payload?.commits || [];
-              message = commits[0]?.message?.split("\n")[0] || "Pushed commits";
-              branch = e.payload?.ref?.replace("refs/heads/", "") || "main";
-            } else if (e.type === "CreateEvent") {
-              message = `Created ${e.payload?.ref_type || "branch"} ${e.payload?.ref || ""}`;
-              branch = e.payload?.ref || "";
-            } else if (e.type === "PullRequestEvent") {
-              const pr = e.payload?.pull_request;
-              message = `${e.payload?.action === "closed" && pr?.merged ? "Merged" : e.payload?.action === "opened" ? "Opened" : "Updated"} PR: ${pr?.title || ""}`;
-              branch = pr?.head?.ref || "";
-            } else if (e.type === "WatchEvent") {
-              message = `Starred ${e.repo?.name}`;
-            } else if (e.type === "ForkEvent") {
-              message = `Forked ${e.repo?.name}`;
-            }
+        for (const e of rawEvents) {
+          const eid = String(e?.id || "");
+          if (!eid || seen.has(eid)) continue;
+          if (!ALLOWED_TYPES.has(e?.type)) continue;
+          seen.add(eid);
 
-            const created = new Date(e.created_at);
-            const diff = Date.now() - created.getTime();
-            const mins = Math.floor(diff / 60000);
-            const hrs = Math.floor(mins / 60);
-            const days = Math.floor(hrs / 24);
-            const time =
-              days > 0 ? `${days}d ago` :
-              hrs > 0 ? `${hrs}h ago` :
-              mins > 0 ? `${mins}m ago` : "just now";
+          let message = "";
+          let branch = "";
 
-            return {
-              type: e.type,
-              repo: e.repo?.name || "",
-              message,
-              time,
-              branch,
-            };
+          if (e.type === "PushEvent") {
+            const commits = Array.isArray(e.payload?.commits) ? e.payload.commits : [];
+            message = commits[0]?.message?.split("\n")[0] || "Pushed updates";
+            branch = (e.payload?.ref || "").replace("refs/heads/", "");
+          } else if (e.type === "CreateEvent") {
+            const refType = e.payload?.ref_type || "branch";
+            const ref = e.payload?.ref || "";
+            message = ref ? `Created ${refType} ${ref}` : `Created ${refType}`;
+            branch = refType === "branch" ? ref : "";
+          } else if (e.type === "PullRequestEvent") {
+            const pr = e.payload?.pull_request;
+            const action =
+              e.payload?.action === "closed" && pr?.merged
+                ? "Merged"
+                : e.payload?.action === "opened"
+                ? "Opened"
+                : "Updated";
+            message = `${action} PR${pr?.title ? `: ${pr.title}` : ""}`;
+            branch = pr?.head?.ref || "";
+          } else if (e.type === "ReleaseEvent") {
+            const rel = e.payload?.release;
+            message = `Published release ${rel?.tag_name || rel?.name || ""}`.trim();
+          } else if (e.type === "WatchEvent") {
+            message = `Starred ${e.repo?.name || "repository"}`;
+          } else if (e.type === "ForkEvent") {
+            message = `Forked ${e.repo?.name || "repository"}`;
+          }
+
+          const createdAt: string = e.created_at || "";
+          mapped.push({
+            id: eid,
+            type: e.type,
+            repo: e.repo?.name || "",
+            message,
+            branch,
+            created_at: createdAt,
+            url: eventUrl(e),
+            time: formatRelative(createdAt),
           });
 
-        return NextResponse.json({ events: mapped, isMock: false });
-      }
-    } catch {}
-  }
+          if (mapped.length >= 20) break;
+        }
 
-  return NextResponse.json({ events: MOCK_EVENTS, isMock: true });
+        return NextResponse.json({
+          events: mapped,
+          updated_at: new Date().toISOString(),
+          isMock: false,
+        });
+      }
+    }
+
+    if (res.status === 403 || res.status === 429) {
+      return NextResponse.json(
+        { events: [], error: "rate_limited", isMock: false },
+        { status: 429 }
+      );
+    }
+
+    return NextResponse.json(
+      { events: [], error: "unavailable", isMock: false },
+      { status: 503 }
+    );
+  } catch {
+    return NextResponse.json(
+      { events: [], error: "unavailable", isMock: false },
+      { status: 503 }
+    );
+  } finally {
+    clearTimeout(tid);
+  }
 }

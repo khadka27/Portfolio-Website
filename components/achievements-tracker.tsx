@@ -160,11 +160,16 @@ export default function AchievementsTracker() {
     };
     window.addEventListener("keydown", handleKeyDown);
 
+    // 5. Open achievements drawer from header/menu/command menu
+    const handleOpen = () => setIsOpen(true);
+    window.addEventListener("open-achievements", handleOpen);
+
     return () => {
       window.removeEventListener("achievement-unlock", handleUnlockEvent);
       boundBtns.forEach((btn) => btn.removeEventListener("click", handleThemeClick));
       window.removeEventListener("scroll", handleScroll);
       window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("open-achievements", handleOpen);
     };
   }, [unlockedIds, themeClickCount]);
 
@@ -178,7 +183,7 @@ export default function AchievementsTracker() {
             animate={{ opacity: 1, y: 0, scale: 1, x: 0 }}
             exit={{ opacity: 0, y: -20, scale: 0.95 }}
             transition={{ type: "spring", stiffness: 400, damping: 25 }}
-            className="fixed top-6 right-6 z-[100000] max-w-sm w-full bg-[#0b0f19] border-2 border-primary rounded-xl p-4.5 shadow-2xl shadow-primary/20 flex gap-3.5 select-none"
+            className="fixed top-6 right-6 z-[100000] max-w-sm w-full bg-card text-card-foreground border border-primary rounded-xl p-4 shadow-2xl flex gap-3.5 select-none"
           >
             <div className="shrink-0 flex items-center justify-center w-11 h-11 bg-primary/15 border border-primary/30 rounded-lg text-primary animate-bounce">
               <Trophy className="h-5.5 w-5.5" />
@@ -206,27 +211,7 @@ export default function AchievementsTracker() {
         )}
       </AnimatePresence>
 
-      {/* 🏆 Floating Trophy Badge (Desktop bottom corner) */}
-      <div className="fixed bottom-5 left-5 z-[999] flex flex-col items-center gap-1.5 md:flex">
-        {/* Only show when custom cursor hides or floating beside helper */}
-        <button
-          onClick={() => setIsOpen(true)}
-          className="group relative flex items-center justify-center w-10 h-10 rounded-xl bg-card border border-border hover:border-primary/50 text-muted-foreground hover:text-primary transition-all duration-200 shadow-md cursor-pointer overflow-hidden"
-          title="View Portfolio Achievements"
-        >
-          {/* Subtle glow circle */}
-          <div className="absolute inset-0 bg-primary/0 group-hover:bg-primary/5 transition-colors duration-200" />
-          <Trophy className="h-4.5 w-4.5 group-hover:scale-110 transition-transform duration-200" />
-          
-          {/* Unlocked badges count dot */}
-          {unlockedIds.length > 0 && (
-            <span className="absolute top-1 right-1 flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
-            </span>
-          )}
-        </button>
-      </div>
+      {/* Achievements drawer is triggered via Header/Menu/Command Menu ("open-achievements") */}
 
       {/* 🏆 Achievements Drawer Log Modal */}
       <AnimatePresence>

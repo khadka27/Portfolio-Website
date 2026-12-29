@@ -1,119 +1,173 @@
 "use client";
 
-import { useState } from "react";
-import { motion } from "framer-motion";
-import { ExternalLink, Eye, Star, GitFork, Code2, BookOpen } from "lucide-react";
-import TiltCard from "@/components/ui/tilt-card";
-import ProjectCaseStudyModal from "./project-case-study-modal";
+import { useRef, useState } from "react";
+import type React from "react";
+import { ArrowRight, ArrowUpRight, Github, Star } from "lucide-react";
+import type { GitHubRepo } from "@/lib/github";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
+import { ProjectCover } from "@/components/projects/project-covers";
+import { ProjectDetailDialog } from "@/components/projects/project-detail-dialog";
+import {
+  getDisplayName,
+  getLanguageDotColor,
+  getProjectLiveUrl,
+  getProjectSummary,
+} from "@/components/projects/project-meta";
 
-interface Repo {
-  id: number; name: string; description: string;
-  html_url: string; stargazers_count: number; forks_count: number;
-  language: string; homepage: string | null; topics: string[];
+interface ProjectCardProps {
+  repo: GitHubRepo;
+  index?: number;
+  viewMode?: "grid" | "list";
+  languageColor?: Record<string, string>;
 }
 
-const LANG_STYLE: Record<string, string> = {
-  JavaScript: "text-yellow-600 bg-yellow-50  border-yellow-200 dark:text-yellow-400 dark:bg-yellow-400/10 dark:border-yellow-400/25",
-  TypeScript: "text-blue-600  bg-blue-50    border-blue-200   dark:text-blue-400   dark:bg-blue-400/10   dark:border-blue-400/25",
-  HTML:       "text-orange-600 bg-orange-50 border-orange-200 dark:text-orange-400 dark:bg-orange-400/10 dark:border-orange-400/25",
-  CSS:        "text-indigo-600 bg-indigo-50 border-indigo-200 dark:text-indigo-400 dark:bg-indigo-400/10 dark:border-indigo-400/25",
-  Python:     "text-green-600  bg-green-50  border-green-200  dark:text-green-400  dark:bg-green-400/10  dark:border-green-400/25",
-  Java:       "text-red-600    bg-red-50    border-red-200    dark:text-red-400    dark:bg-red-400/10    dark:border-red-400/25",
-};
-
 export default function ProjectCard({
-  repo, index, languageColor: _lc,
-}: {
-  repo: Repo; index: number; languageColor: Record<string, string>;
-}) {
-  const [caseStudyOpen, setCaseStudyOpen] = useState(false);
+  repo,
+  viewMode = "grid",
+}: ProjectCardProps) {
+  const reducedMotion = useReducedMotion();
+  const [detailOpen, setDetailOpen] = useState(false);
+  const detailsBtnRef = useRef<HTMLButtonElement>(null);
+  const artWrapRef = useRef<HTMLDivElement>(null);
+
+  const displayName = getDisplayName(repo);
+  const summary = getProjectSummary(repo);
+  const liveUrl = getProjectLiveUrl(repo);
+  const dotColor = getLanguageDotColor(repo.language);
+  const isList = viewMode === "list";
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (reducedMotion || e.pointerType !== "mouse" || !artWrapRef.current) return;
+    const rect = artWrapRef.current.getBoundingClientRect();
+    artWrapRef.current.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+    artWrapRef.current.style.setProperty("--my", `${e.clientY - rect.top}px`);
+  };
+
   return (
-    <div className="h-full">
-      <TiltCard className="h-full">
-        <div className="group card-base h-full flex flex-col overflow-hidden">
-        {/* Top orange reveal bar */}
-        <div className="h-0 group-hover:h-[3px] bg-primary transition-all duration-300" />
+    <>
+      <article
+        onPointerMove={handlePointerMove}
+        className={`proj-card group min-w-0 bg-[var(--proj-surface)] border border-border transition-[box-shadow,border-color] duration-300 hover:shadow-[0_12px_32px_rgba(20,20,21,0.08)] dark:hover:shadow-[0_12px_32px_rgba(0,0,0,0.32)] hover:border-[var(--proj-halo)] focus-within:border-[var(--proj-halo)] ${
+          isList
+            ? "flex flex-col sm:grid sm:grid-cols-[170px_1fr] items-stretch sm:items-center gap-3.5 rounded-[16px] p-3"
+            : "h-full flex flex-col rounded-[22px] p-[9px] shadow-[0_2px_6px_rgba(0,0,0,0.02)]"
+        }`}
+      >
+        <div ref={artWrapRef} className={isList ? "w-full shrink-0" : "w-full"}>
+          <ProjectCover
+            repoName={repo.name}
+            language={repo.language}
+            reducedMotion={reducedMotion}
+            className={isList ? "rounded-[9px]" : "rounded-[15px]"}
+          />
+        </div>
 
-        <div className="flex flex-col flex-1 p-5">
-
-          {/* Header row */}
-          <div className="flex items-start justify-between gap-2 mb-3">
-            <div className="flex items-center gap-2.5">
-              <div className="rounded-lg bg-primary/10 border border-primary/20 p-1.5 flex-shrink-0">
-                <Code2 className="h-3.5 w-3.5 text-primary" />
-              </div>
-              <a
-                href={repo.html_url} target="_blank" rel="noopener noreferrer"
-                className="text-base font-bold text-foreground line-clamp-1 group-hover:text-primary transition-colors duration-200"
-              >
-                {repo.name}
-              </a>
+        <div
+          className={
+            isList
+              ? "flex-1 min-w-0 flex flex-col min-[980px]:grid min-[980px]:grid-cols-[1fr_auto] min-[980px]:items-center gap-x-4 px-1 sm:pr-3"
+              : "flex-1 min-w-0 flex flex-col px-3 pt-4 pb-0.5"
+          }
+        >
+          <div className="min-w-0">
+            {/* Language dot & stars */}
+            <div className="flex items-center gap-2 font-mono text-[12px] text-[var(--proj-sub)]">
+              {repo.language && (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="block w-2 h-2 rounded-full shrink-0"
+                    style={{ backgroundColor: dotColor }}
+                  />
+                  <span>{repo.language}</span>
+                </>
+              )}
+              {repo.stargazers_count > 0 && (
+                <span className={`${isList ? "ml-2" : "ml-auto"} inline-flex items-center gap-1 tabular-nums`}>
+                  <Star className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>{repo.stargazers_count}</span>
+                </span>
+              )}
             </div>
 
-            {/* Stars / forks */}
-            {(repo.stargazers_count > 0 || repo.forks_count > 0) && (
-              <div className="flex gap-3 text-xs text-muted-foreground flex-shrink-0">
-                {repo.stargazers_count > 0 && (
-                  <span className="flex items-center gap-1"><Star className="h-3.5 w-3.5" />{repo.stargazers_count}</span>
-                )}
-                {repo.forks_count > 0 && (
-                  <span className="flex items-center gap-1"><GitFork className="h-3.5 w-3.5" />{repo.forks_count}</span>
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Tags */}
-          <div className="flex flex-wrap gap-1.5 mb-3">
-            {repo.language && (
-              <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${LANG_STYLE[repo.language] || "text-muted-foreground border-border bg-muted"}`}>
-                {repo.language}
-              </span>
-            )}
-            {repo.topics.slice(0, 2).map(t => (
-              <span key={t} className="chip">{t}</span>
-            ))}
-          </div>
-
-          {/* Description */}
-          <p className="text-sm text-muted-foreground leading-relaxed line-clamp-3 flex-1 mb-5">
-            {repo.description || "No description provided."}
-          </p>
-
-          {/* Actions */}
-          <div className="flex gap-2 mt-auto flex-wrap">
-            <a
-              href={repo.html_url} target="_blank" rel="noopener noreferrer"
-              className="flex-1 btn-primary justify-center py-2 text-[12px] rounded-lg"
+            {/* Display title */}
+            <h3
+              className={`font-semibold tracking-[-0.035em] leading-[1.18] text-foreground break-words ${
+                isList ? "text-[20px] sm:text-[21px] mt-1 mb-1" : "text-[21px] sm:text-[23px] mt-2.5 mb-2"
+              }`}
             >
-              GitHub <ExternalLink className="h-3.5 w-3.5" />
-            </a>
-            {repo.homepage && (
-              <a
-                href={repo.homepage} target="_blank" rel="noopener noreferrer"
-                className="flex-1 btn-outline justify-center py-2 text-[12px] rounded-lg border"
+              {displayName}
+            </h3>
+
+            {/* Reviewed summary (never prints "No description provided") */}
+            {summary && (
+              <p
+                className={`text-[var(--proj-sub)] leading-[1.53] ${
+                  isList ? "text-[14px] mb-2 min-[980px]:mb-0 line-clamp-2" : "text-[14.5px] sm:text-[15px] mb-4 line-clamp-3"
+                }`}
               >
-                Live <Eye className="h-3.5 w-3.5" />
+                {summary}
+              </p>
+            )}
+          </div>
+
+          {/* Non-nested bottom/side action row (always visible on touch) */}
+          <div
+            className={`flex items-center gap-3.5 sm:gap-4 ${
+              isList
+                ? "border-t border-border min-[980px]:border-t-0 pt-1 min-[980px]:pt-0 shrink-0"
+                : "mt-auto border-t border-border pt-1"
+            }`}
+          >
+            <button
+              ref={detailsBtnRef}
+              type="button"
+              onClick={() => setDetailOpen(true)}
+              aria-label={`Details for ${displayName}`}
+              className={`group/det inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-medium text-[var(--proj-rust)] hover:opacity-85 transition-opacity cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring ${
+                isList ? "" : "mr-auto"
+              }`}
+            >
+              <span>Details</span>
+              <ArrowRight
+                className="h-4 w-4 transition-transform duration-200 group-hover/det:translate-x-[3px]"
+                aria-hidden="true"
+              />
+            </button>
+
+            {liveUrl && (
+              <a
+                href={liveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`Open ${displayName} live demo (opens in new tab)`}
+                className="inline-flex min-h-[44px] items-center gap-1 text-[14px] font-medium text-[var(--proj-sub)] hover:text-[var(--proj-rust)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <span>Live</span>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
               </a>
             )}
-            <button
-              onClick={() => setCaseStudyOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-2 text-[12px] rounded-lg border border-border hover:border-primary/40 hover:bg-primary/5 text-muted-foreground hover:text-primary transition-all duration-200 cursor-pointer"
-              title="View Case Study"
+
+            <a
+              href={repo.html_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`${displayName} source code on GitHub (opens in new tab)`}
+              className="inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-medium text-[var(--proj-sub)] hover:text-[var(--proj-rust)] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
-              <BookOpen className="h-3.5 w-3.5" />
-              <span className="hidden sm:inline">Case Study</span>
-            </button>
+              <Github className="h-4 w-4" aria-hidden="true" />
+              <span>Code</span>
+            </a>
           </div>
         </div>
-      </div>
-    </TiltCard>
+      </article>
 
-    <ProjectCaseStudyModal
-      repoName={repo.name}
-      open={caseStudyOpen}
-      onClose={() => setCaseStudyOpen(false)}
-    />
-  </div>
-);
+      <ProjectDetailDialog
+        repo={repo}
+        open={detailOpen}
+        onClose={() => setDetailOpen(false)}
+        triggerRef={detailsBtnRef}
+      />
+    </>
+  );
 }

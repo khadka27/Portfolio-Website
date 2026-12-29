@@ -1,4 +1,5 @@
-import { FolderOpen, ExternalLink } from "lucide-react";
+import { FolderOpen } from "lucide-react";
+import { getGithubRepos, type GitHubRepo } from "@/lib/github";
 import ProjectsGrid from "./projects-grid";
 import ProjectsHeader from "./projects-header";
 import CommitVisualizer from "./commit-visualizer";
@@ -6,104 +7,130 @@ import GitBranchSimulator from "./git-branch-simulator";
 import GitHubActivityFeed from "./github-activity-feed";
 import GitHubSkyline from "./github-skyline";
 
-
-interface Repo {
-  id: number;
-  name: string;
-  description: string;
-  html_url: string;
-  stargazers_count: number;
-  forks_count: number;
-  language: string;
-  homepage: string | null;
-  topics: string[];
+interface ProjectsSectionProps {
+  repos?: GitHubRepo[];
 }
 
-async function getRepos(): Promise<Repo[]> {
-  try {
-    const token = process.env.GITHUB_TOKEN;
-    const headers: Record<string, string> = {
-      Accept: "application/vnd.github.v3+json",
-    };
-    if (token) headers["Authorization"] = `token ${token}`;
-
-    const ctrl = new AbortController();
-    const tid = setTimeout(() => ctrl.abort(), 5000);
-    const res = await fetch(
-      "https://api.github.com/users/khadka27/repos?sort=updated&direction=desc&per_page=6",
-      { headers, next: { revalidate: 3600 }, signal: ctrl.signal },
-    );
-    clearTimeout(tid);
-    if (!res.ok) return [];
-    const data = await res.json();
-    return data.map((r: any) => ({ ...r, topics: r.topics || [] }));
-  } catch {
-    return [];
+/**
+ * Preview-matched CSS variables & fine-pointer artwork lift scoped strictly to #projects.
+ */
+const PROJECTS_SCOPE_VARS = `
+  #projects {
+    --proj-surface: #ffffff;
+    --proj-sub: #595c62;
+    --proj-accent: #df5b1e;
+    --proj-rust: #a84210;
+    --proj-halo: rgba(209, 122, 78, 0.45);
   }
-}
+  .dark #projects {
+    --proj-surface: #191b1e;
+    --proj-sub: #b9bbc2;
+    --proj-accent: #ff8747;
+    --proj-rust: #ff985c;
+    --proj-halo: rgba(255, 135, 71, 0.38);
+  }
+  #projects .proj-float,
+  #projects .proj-float-orbit,
+  #projects .proj-float-exif {
+    transition: transform 0.55s cubic-bezier(0.2, 0.75, 0.3, 1);
+    transform-origin: center;
+    transform-box: fill-box;
+  }
+  #projects .proj-card:is(:hover, :focus-within) .proj-float {
+    transform: translateY(-7px) rotate(2deg);
+  }
+  #projects .proj-card:is(:hover, :focus-within) .proj-float-orbit {
+    transform: rotate(7deg);
+  }
+  #projects .proj-card:is(:hover, :focus-within) .proj-float-exif {
+    transform: translate(-5px, -6px);
+  }
+  #projects .proj-card:is(:hover, :focus-within) .proj-art > svg {
+    transform: scale(1.04);
+  }
+  #projects .proj-art::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,0.16), transparent 44%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    #projects .proj-art:hover::after {
+      opacity: 1;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #projects .proj-card:is(:hover, :focus-within) .proj-float,
+    #projects .proj-card:is(:hover, :focus-within) .proj-float-orbit,
+    #projects .proj-card:is(:hover, :focus-within) .proj-float-exif,
+    #projects .proj-card:is(:hover, :focus-within) .proj-art > svg {
+      transform: none !important;
+    }
+  }
+`;
 
-export default async function ProjectsSection() {
-  const repos = await getRepos();
+export default async function ProjectsSection({ repos: initialRepos }: ProjectsSectionProps = {}) {
+  const repos =
+    initialRepos && initialRepos.length > 0
+      ? initialRepos
+      : await getGithubRepos("khadka27", 6);
 
   return (
-    <section id="projects" className="section-shell" suppressHydrationWarning>
-      {/* ── Header ──────────────────────────── */}
-      <ProjectsHeader />
+    <section
+      id="projects"
+      className="relative bg-background border-t border-border/50 overflow-x-clip"
+      suppressHydrationWarning
+    >
+      <style>{PROJECTS_SCOPE_VARS}</style>
 
-      {repos.length > 0 ? (
-        <ProjectsGrid repos={repos} />
-      ) : (
-        <div className="text-center py-20">
-          <FolderOpen className="h-14 w-14 text-muted-foreground/25 mx-auto mb-4" />
-          <p className="text-muted-foreground">
-            Couldn't load projects -try again later.
-          </p>
+      <div className="mx-auto w-full max-w-[1190px] px-4 sm:px-6 lg:px-8 py-16 sm:py-20">
+        {/* Header */}
+        <ProjectsHeader />
+
+        {repos.length > 0 ? (
+          <ProjectsGrid repos={repos} />
+        ) : (
+          <div className="mt-8 rounded-[20px] border border-border bg-[var(--proj-surface)] text-center py-16 px-6">
+            <FolderOpen
+              className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3"
+              aria-hidden="true"
+            />
+            <p className="text-[15px] text-[var(--proj-sub)]">
+              Couldn&apos;t load projects right now — please try again later.
+            </p>
+          </div>
+        )}
+
+        {/* GitHub Activity Timeline Feed */}
+        <GitHubActivityFeed />
+
+        {/* Existing lower interactive blocks preserved untouched */}
+        {repos.length > 0 && (
+          <div className="mt-16 pt-12 border-t border-border/40 flex flex-col gap-6">
+            <CommitVisualizer />
+            <GitBranchSimulator />
+          </div>
+        )}
+
+        {/* 3D GitHub Contribution Skyline */}
+        <div className="mt-16 pt-12 border-t border-border/40">
+          <div className="text-center mb-8">
+            <span className="section-eyebrow mb-4 inline-flex">
+              3D Contribution Skyline
+            </span>
+            <h3 className="text-xl font-extrabold text-foreground mt-3">
+              GitHub Activity — Last 52 Weeks
+            </h3>
+            <p className="text-sm text-muted-foreground mt-1">
+              Hover any bar to inspect contributions. Tilt shows depth over time.
+            </p>
+          </div>
+          <GitHubSkyline />
         </div>
-      )}
-
-      {repos.length > 0 && (
-        <div className="text-center mt-8">
-          <a
-            href="https://github.com/khadka27"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="btn-primary inline-flex"
-          >
-            <svg className="h-4 w-4" viewBox="0 0 16 16" fill="currentColor">
-              <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z" />
-            </svg>
-            View All on GitHub
-            <ExternalLink className="h-4 w-4" />
-          </a>
-        </div>
-      )}
-
-      {/* GitHub Live Activity Feed */}
-      <GitHubActivityFeed />
-
-      {repos.length > 0 && (
-        <div className="mt-16 pt-12 border-t border-border/40 flex flex-col gap-6">
-          <CommitVisualizer />
-          <GitBranchSimulator />
-        </div>
-      )}
-
-      {/* 3D GitHub Contribution Skyline */}
-      <div className="mt-16 pt-12 border-t border-border/40">
-        <div className="text-center mb-8">
-          <span className="section-eyebrow mb-4 inline-flex">
-            3D Contribution Skyline
-          </span>
-          <h3 className="text-xl font-extrabold text-foreground mt-3">
-            GitHub Activity — Last 52 Weeks
-          </h3>
-          <p className="text-sm text-muted-foreground mt-1">
-            Hover any bar to inspect contributions. Tilt shows depth over time.
-          </p>
-        </div>
-        <GitHubSkyline />
       </div>
     </section>
   );
 }
-

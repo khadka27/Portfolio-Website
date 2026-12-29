@@ -1,253 +1,179 @@
 "use client";
 
-import Image from "next/image";
+import type React from "react";
 import { motion } from "framer-motion";
-import {
-  Award,
-  Heart,
-  Sparkles,
-  Target,
-  MapPin,
-  Server,
-  TrendingUp,
-  Zap,
-} from "lucide-react";
-import TiltCard from "@/components/ui/tilt-card";
+import { ArrowUpRight } from "lucide-react";
 import DevBadgeCard from "./dev-badge-card";
-
 
 interface AboutProps {
   githubAvatarUrl?: string | null;
   location?: string | null;
 }
 
-const HIGHLIGHTS = [
-  { icon: Award, text: "20+ Projects", color: "text-amber-500" },
-  { icon: Target, text: "99% Satisfaction", color: "text-green-500" },
-  { icon: Heart, text: "Clean Code", color: "text-red-400" },
-  { icon: Sparkles, text: "Innovation", color: "text-primary" },
+const FOCUS_ROWS = [
+  { label: "Interfaces", items: "Next.js, React, TypeScript" },
+  { label: "APIs and data", items: "Node.js, PostgreSQL, Socket.io" },
+  { label: "Payments and deployment", items: "eSewa, Khalti, Docker, AWS" },
 ];
 
-const STATS = [
-  { n: "20+", label: "Projects Completed" },
-  { n: "1.5", label: "Years Experience" },
-  { n: "1yr", label: "At Fishtail Info" },
-];
-
-const SERVICES = [
-  {
-    icon: Zap,
-    title: "SaaS Platforms",
-    desc: "Scalable, multi-tenant SaaS products built for growth.",
-    accent: "text-primary",
-  },
-  {
-    icon: TrendingUp,
-    title: "Real-time Apps",
-    desc: "WebSocket & Server-Sent Events for live, reactive UIs.",
-    accent: "text-amber-500",
-  },
-  {
-    icon: Server,
-    title: "Full-Stack Solutions",
-    desc: "End-to-end: UI, API, database, auth, deployment & monitoring.",
-    accent: "text-orange-500",
-  },
-];
-
-const TAGS = [
-  "SaaS platforms",
-  "Dashboards",
-  "E-commerce",
-  "Real-time chat",
-  "Payment systems",
-  "Admin panels",
-];
-
-const inView = (delay = 0) => ({
-  initial: { opacity: 0, y: 24 },
+const reveal = (delay = 0) => ({
+  initial: { opacity: 0.01, y: 12 },
   whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, margin: "-60px" },
-  transition: { duration: 0.65, delay, ease: [0.22, 1, 0.36, 1] as const },
+  viewport: { once: true, amount: 0.2 },
+  transition: { duration: 0.5, delay, ease: [0.22, 1, 0.36, 1] as const },
 });
 
 export default function AboutSection({
   githubAvatarUrl,
   location,
 }: AboutProps) {
-  const loc = location || "Pokhara, Nepal";
+  const loc = (location || "Pokhara, Nepal").replace(/,\s*/g, ", ").trim();
+
+  const scrollTo = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    const el = document.getElementById(id);
+    if (el) {
+      e.preventDefault();
+      el.scrollIntoView({ behavior: "smooth" });
+      history.replaceState(null, "", `#${id}`);
+    }
+  };
 
   return (
-    <section id="about" className="section-shell relative overflow-hidden">
-      {/* Glow */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute right-0 top-0 h-72 w-72 rounded-full bg-primary/6 blur-[100px] anim-blob"
-      />
-
-      {/* ── Section header ──────────────────── */}
-      <div className="text-center mb-12 space-y-4">
-        <motion.div {...inView(0)}>
-          <span className="section-eyebrow">
-            <span className="ping-dot" />
-            About Me
-          </span>
-        </motion.div>
-        <motion.h2
-          {...inView(0.08)}
-          className="section-heading text-3xl md:text-5xl"
-        >
-          Developer &amp; Problem Solver
-        </motion.h2>
-        <motion.p
-          {...inView(0.14)}
-          className="section-subtext"
-        >
-          Based in Nepal -open to worldwide remote projects
-        </motion.p>
-      </div>
-
-      {/* ── Main 2-col ──────────────────────── */}
-      <div className="grid grid-cols-1 lg:grid-cols-5 gap-8 md:gap-12 lg:gap-16 max-w-6xl mx-auto mb-12">
-        {/* Left -avatar + highlights */}
-        <motion.div
-          initial={{ opacity: 0, x: -36 }}
-          whileInView={{ opacity: 1, x: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-          className="lg:col-span-2 flex flex-col items-center gap-8"
-        >
-          {/* 3D Developer ID Badge */}
-          <DevBadgeCard avatarUrl={githubAvatarUrl} location={loc} />
-
-          {/* Highlight pills */}
-          <div className="grid grid-cols-2 gap-2.5 w-full max-w-xs mt-4">
-            {HIGHLIGHTS.map((h, i) => (
-              <motion.div
-                key={h.text}
-                initial={{ opacity: 0, scale: 0.88 }}
-                whileInView={{ opacity: 1, scale: 1 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.07 }}
-                whileHover={{ y: -3, scale: 1.03 }}
-                className="flex items-center gap-2 rounded-xl border border-border bg-card p-3 hover:border-primary/35 transition-colors duration-200 cursor-default"
-              >
-                <h.icon className={`h-3.5 w-3.5 flex-shrink-0 ${h.color}`} />
-                <span className="text-[11px] font-semibold text-foreground leading-tight">
-                  {h.text}
-                </span>
-              </motion.div>
-            ))}
+    <section
+      id="about"
+      className="relative w-full border-t border-border overflow-x-clip"
+    >
+      <div className="mx-auto w-full max-w-[1320px] px-5 sm:px-8 lg:px-14 py-14 sm:py-16 lg:py-20">
+        {/*
+          Desktop (lg+): ~42% lanyard pass left, ~58% editorial intro right.
+          Mobile (< lg): intro & actions first, then centered pass below.
+        */}
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(340px,42%)_1fr] gap-10 lg:gap-14 xl:gap-20 items-start">
+          {/* Lanyard Developer Pass (left on desktop, second on mobile) */}
+          <div className="order-2 lg:order-1 w-full">
+            <DevBadgeCard avatarUrl={githubAvatarUrl} location={loc} />
           </div>
-        </motion.div>
 
-        {/* Right -bio */}
-        <motion.div
-          initial={{ opacity: 0, x: 36 }}
-          whileInView={{ opacity: 1, x: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-          className="lg:col-span-3 flex flex-col justify-center space-y-6 text-muted-foreground leading-relaxed"
-        >
-          <p className="text-lg text-foreground">
-            I&apos;m a passionate full-stack developer from{" "}
-            <span className="text-primary font-semibold">{loc}</span> with 1.5
-            years of production experience. I work at{" "}
-            <span className="text-primary font-semibold">
-              Fishtail Infosolutions
-            </span>{" "}
-            building real products for real clients.
-          </p>
+          {/* Editorial Introduction (right on desktop, first on mobile) */}
+          <div className="order-1 lg:order-2 flex flex-col items-start lg:pt-14">
+            {/* Eyebrow — small orange rule + mono label (no capsule) */}
+            <motion.p
+              {...reveal(0)}
+              className="inline-flex items-center gap-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground mb-5"
+            >
+              <span
+                className="inline-block h-[2px] w-6 rounded-full bg-primary"
+                aria-hidden="true"
+              />
+              <span>About me</span>
+            </motion.p>
 
-          <p>
-            My work spans the entire stack -UI, backend, REST &amp; WebSocket
-            APIs, auth systems, payment integrations, database design, CI/CD and
-            cloud infrastructure. I care about{" "}
-            <span className="font-semibold text-foreground">clean code</span>,{" "}
-            <span className="font-semibold text-foreground">
-              scalable architecture
-            </span>{" "}
-            and{" "}
-            <span className="font-semibold text-foreground">shipping fast</span>
-            .
-          </p>
+            {/* Single H2 */}
+            <motion.h2
+              {...reveal(0.065)}
+              className="font-bold tracking-[-0.045em] leading-[1.03] text-foreground text-[clamp(2.35rem,9vw,3rem)] lg:text-[clamp(3.25rem,5vw,4.6rem)] pb-[0.06em]"
+            >
+              Hi, I&apos;m{" "}
+              <span className="text-[var(--accent-text)] whitespace-nowrap">
+                Abishek
+              </span>
+              .
+            </motion.h2>
 
-          {/* I enjoy */}
-          <div>
-            <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground mb-3">
-              <span className="o-bar" /> I enjoy building
-            </h3>
-            <div className="flex flex-wrap gap-2">
-              {TAGS.map((t) => (
-                <span key={t} className="chip">
-                  {t}
-                </span>
+            {/* Lead sentence */}
+            <motion.p
+              {...reveal(0.13)}
+              className="mt-4 text-[21px] sm:text-[23px] lg:text-[25px] font-medium tracking-[-0.025em] leading-[1.32] text-foreground max-w-[44ch]"
+            >
+              I&apos;m a full-stack developer based in {loc}.
+            </motion.p>
+
+            {/* Short editorial paragraph */}
+            <motion.p
+              {...reveal(0.195)}
+              className="mt-5 text-[17px] lg:text-[18px] leading-[1.62] text-muted-foreground max-w-[58ch]"
+            >
+              I build dashboards, online stores and real-time chat. I like
+              working through the details behind a screen, from how a message
+              reaches another person to what happens when a payment fails.
+            </motion.p>
+
+            {/* Compact factual row from portfolio data (single row, no card grid) */}
+            <motion.p
+              {...reveal(0.24)}
+              className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-[12px] text-muted-foreground"
+            >
+              <span className="text-foreground font-medium">
+                Fishtail Infosolutions
+              </span>
+              <span aria-hidden="true" className="text-border">·</span>
+              <span>1.5 yrs experience</span>
+              <span aria-hidden="true" className="text-border">·</span>
+              <span>20+ projects</span>
+            </motion.p>
+
+            {/* Hairline-separated Focus / Examples list */}
+            <motion.dl
+              {...reveal(0.28)}
+              className="mt-8 w-full max-w-[600px] border-t border-border divide-y divide-border"
+            >
+              {FOCUS_ROWS.map((row) => (
+                <div
+                  key={row.label}
+                  className="grid grid-cols-1 sm:grid-cols-[190px_1fr] gap-1 sm:gap-6 py-3.5 items-baseline"
+                >
+                  <dt className="font-mono text-[11.5px] uppercase tracking-[0.06em] text-muted-foreground">
+                    {row.label}
+                  </dt>
+                  <dd className="text-[15px] font-medium text-foreground">
+                    {row.items}
+                  </dd>
+                </div>
               ))}
-            </div>
+            </motion.dl>
+
+            {/* Link to complete stack in Skills */}
+            <motion.div {...reveal(0.32)} className="mt-3">
+              <a
+                href="#skills"
+                onClick={(e) => scrollTo(e, "skills")}
+                className="group inline-flex min-h-[36px] items-center gap-1 font-mono text-[12px] text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <span>See full stack in Skills</span>
+                <ArrowUpRight
+                  className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
+                  aria-hidden="true"
+                />
+              </a>
+            </motion.div>
+
+            {/* Primary & secondary CTAs */}
+            <motion.div
+              {...reveal(0.36)}
+              className="mt-7 flex flex-wrap items-center gap-3 w-full sm:w-auto"
+            >
+              <a
+                href="#projects"
+                onClick={(e) => scrollTo(e, "projects")}
+                className="group inline-flex min-h-[48px] items-center justify-center gap-2 rounded-xl bg-primary px-6 py-3 text-[15px] font-semibold text-[var(--primary-fg)] hover:bg-[var(--primary-hover)] transition-colors duration-200 w-full sm:w-auto"
+              >
+                <span>View projects</span>
+                <ArrowUpRight
+                  className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-[3px] group-hover:-translate-y-[3px]"
+                  aria-hidden="true"
+                />
+              </a>
+
+              <a
+                href="#contact"
+                onClick={(e) => scrollTo(e, "contact")}
+                className="group inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-xl px-4 py-3 text-[15px] font-medium text-muted-foreground hover:text-foreground hover:bg-muted transition-colors duration-200 w-full sm:w-auto"
+              >
+                <span>Get in touch</span>
+              </a>
+            </motion.div>
           </div>
-
-          {/* Stack */}
-          <div>
-            <h3 className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-muted-foreground mb-2">
-              <span className="o-bar" /> Stack
-            </h3>
-            <p className="text-sm">
-              Next.js, React, Node.js, Express, MongoDB, PostgreSQL, Socket.io,
-              Stripe / Khalti / eSewa, Docker, AWS, Vercel
-            </p>
-          </div>
-        </motion.div>
-      </div>
-
-      {/* ── Stats ───────────────────────────── */}
-      <div className="grid sm:grid-cols-3 gap-4 max-w-3xl mx-auto mb-12">
-        {STATS.map((s, i) => (
-          <motion.div
-            key={s.label}
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: i * 0.1, ease: [0.22, 1, 0.36, 1] }}
-            className="h-full"
-          >
-            <TiltCard className="h-full">
-              <div className="card-base p-6 text-center h-full">
-                <div className="text-4xl md:text-5xl font-black orange-text mb-1">
-                  {s.n}
-                </div>
-                <div className="text-sm text-muted-foreground">{s.label}</div>
-              </div>
-            </TiltCard>
-          </motion.div>
-        ))}
-      </div>
-
-      {/* ── Services ────────────────────────── */}
-      <div className="grid md:grid-cols-3 gap-4 max-w-5xl mx-auto">
-        {SERVICES.map((sv, i) => (
-          <motion.div
-            key={sv.title}
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.6, delay: i * 0.1, ease: [0.22, 1, 0.36, 1] }}
-            className="h-full"
-          >
-            <TiltCard className="h-full">
-              <div className="card-base p-6 group h-full">
-                <div className="mb-4 inline-flex rounded-xl bg-muted p-2.5 group-hover:bg-primary/10 transition-colors duration-200">
-                  <sv.icon
-                    className={`h-5 w-5 ${sv.accent} group-hover:scale-110 transition-transform duration-200`}
-                  />
-                </div>
-                <h3 className="font-bold text-foreground mb-2">{sv.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  {sv.desc}
-                </p>
-              </div>
-            </TiltCard>
-          </motion.div>
-        ))}
+        </div>
       </div>
     </section>
   );

@@ -1,356 +1,360 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { motion, useScroll, useTransform } from "framer-motion";
 import { useTheme } from "next-themes";
-import { Coffee, Keyboard, Lightbulb, Gamepad, BookOpen, Sparkles, Terminal } from "lucide-react";
+import { Coffee, Lightbulb, Search, Gamepad2 } from "lucide-react";
+import { useReducedMotion } from "@/hooks/use-reduced-motion";
+import DeskScene, { type DeskObjectId } from "@/components/workspace/desk-scene";
+
+const MAX_COFFEES = 3;
 
 export default function IsometricDesk() {
   const { setTheme, resolvedTheme } = useTheme();
-  const [caffeineLevel, setCaffeineLevel] = useState(0);
-  const [coffeeClicks, setCoffeeClicks] = useState(0);
-  const [steamParticles, setSteamParticles] = useState<number[]>([]);
-  const [isLampOn, setIsLampOn] = useState(true);
+  const reducedMotion = useReducedMotion();
 
-  // Sync lamp state with theme
+  const sectionRef = useRef<HTMLElement>(null);
+  const resetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastClickRef = useRef<number>(0);
+
+  const [mounted, setMounted] = useState(false);
+  const [isMac, setIsMac] = useState(false);
+  const [isCompact, setIsCompact] = useState(false);
+  const [inView, setInView] = useState(false);
+  const [entered, setEntered] = useState(false);
+  const [tabVisible, setTabVisible] = useState(true);
+
+  const [coffeeCount, setCoffeeCount] = useState(0);
+  const [coffeeStatus, setCoffeeStatus] = useState("Three cups unlocks the Caffeine Addict badge.");
+  const [activeObject, setActiveObject] = useState<DeskObjectId | null>(null);
+
+  const [lampPressCount, setLampPressCount] = useState(0);
+  const [coffeeDrinkCount, setCoffeeDrinkCount] = useState(0);
+  const [keyboardPressCount, setKeyboardPressCount] = useState(0);
+  const [consolePressCount, setConsolePressCount] = useState(0);
+
+  // Sync lamp state with global site theme (including navbar changes)
+  const isDarkTheme = mounted ? resolvedTheme === "dark" : true;
+  const isLampOn = isDarkTheme;
+
   useEffect(() => {
-    setIsLampOn(resolvedTheme === "dark");
-  }, [resolvedTheme]);
+    setMounted(true);
+    setIsMac(
+      typeof navigator !== "undefined" &&
+        /mac|iphone|ipad|ipod/i.test(navigator.platform || navigator.userAgent)
+    );
+    const mq = window.matchMedia("(max-width: 639px)");
+    const update = () => setIsCompact(mq.matches);
+    update();
+    mq.addEventListener("change", update);
 
-  // Click handler for theme toggle lamp
-  const handleLampClick = () => {
-    const nextTheme = resolvedTheme === "dark" ? "light" : "dark";
-    setTheme(nextTheme);
-    setIsLampOn(!isLampOn);
-    
-    // Play synthesis tap sound
-    playDeskSound(440, "sine", 0.05);
-  };
+    const onVis = () => setTabVisible(!document.hidden);
+    document.addEventListener("visibilitychange", onVis);
 
-  // Click handler for coffee mug
-  const handleCoffeeClick = () => {
-    playDeskSound(650, "triangle", 0.08);
-    setSteamParticles((prev) => [...prev, Date.now()]);
-    
-    setCaffeineLevel((prev) => {
-      const next = prev + 34;
-      return next >= 100 ? 100 : next;
-    });
+    return () => {
+      mq.removeEventListener("change", update);
+      document.removeEventListener("visibilitychange", onVis);
+      if (resetTimerRef.current) clearTimeout(resetTimerRef.current);
+    };
+  }, []);
 
-    setCoffeeClicks((prev) => {
-      const next = prev + 1;
-      if (next >= 3) {
-        window.dispatchEvent(
-          new CustomEvent("achievement-unlock", { detail: { id: "caffeine-addict" } })
-        );
-        // Reset caffeine level and click counter
-        setTimeout(() => setCaffeineLevel(0), 1200);
-        return 0;
-      }
-      return next;
-    });
-  };
+  // Track section visibility to pause ambient steam & trigger clean first entrance
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setInView(entry.isIntersecting);
+        if (entry.isIntersecting) setEntered(true);
+      },
+      { threshold: 0.15 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
-  // Sound generator
-  const playDeskSound = (freq: number, type: OscillatorType, dur: number) => {
+  // Native scroll parallax ONLY on wall glow and distant mountain wallpaper (max 10px)
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start end", "end start"],
+  });
+  const wallGlowY = useTransform(scrollYProgress, [0, 1], [-10, 10]);
+  const wallpaperY = useTransform(scrollYProgress, [0, 1], [-8, 8]);
+
+  const playDeskSound = useCallback((freq: number, type: OscillatorType, dur: number) => {
+    if (reducedMotion) return;
     try {
-      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = type;
       osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0.05, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.00001, ctx.currentTime + dur);
+      gain.gain.setValueAtTime(0.04, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + dur);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start();
       osc.stop(ctx.currentTime + dur);
-    } catch (e) {}
-  };
+    } catch {}
+  }, [reducedMotion]);
 
-  // Click handler for keyboard/monitor -> Command Menu
-  const handleKeyboardClick = () => {
-    playDeskSound(900, "sine", 0.04);
-    // Dispatch Cmd+K event
-    window.dispatchEvent(
-      new KeyboardEvent("keydown", { ctrlKey: true, key: "k" })
-    );
-  };
+  // Shared single-dispatch action map so button & SVG object always trigger once
+  const activate = useCallback(
+    (id: DeskObjectId) => {
+      // Tiny guard against accidental double-tap burst firing duplicate actions
+      const now = Date.now();
+      if (now - lastClickRef.current < 80 && id !== "coffee") return;
+      lastClickRef.current = now;
 
-  // Click handler for gamepad -> Arcade Game
-  const handleGamepadClick = () => {
-    playDeskSound(1100, "sine", 0.1);
-    window.dispatchEvent(new CustomEvent("open-retro-arcade"));
-  };
+      if (id === "lamp") {
+        setLampPressCount((c) => c + 1);
+        setTheme(isDarkTheme ? "light" : "dark");
+        playDeskSound(440, "sine", 0.05);
+        return;
+      }
 
-  // Click handler for Books -> Writing Scroll
-  const handleBooksClick = () => {
-    playDeskSound(500, "triangle", 0.08);
-    document.getElementById("writing")?.scrollIntoView({ behavior: "smooth" });
-  };
+      if (id === "keyboard") {
+        setKeyboardPressCount((c) => c + 1);
+        playDeskSound(880, "sine", 0.04);
+        window.dispatchEvent(new CustomEvent("open-command-menu"));
+        return;
+      }
 
-  // Clean steam particles
-  useEffect(() => {
-    if (steamParticles.length > 0) {
-      const timer = setTimeout(() => {
-        setSteamParticles((prev) => prev.slice(1));
-      }, 1000);
-      return () => clearTimeout(timer);
-    }
-  }, [steamParticles]);
+      if (id === "console") {
+        setConsolePressCount((c) => c + 1);
+        playDeskSound(1040, "sine", 0.09);
+        window.dispatchEvent(new CustomEvent("open-retro-arcade"));
+        return;
+      }
+
+      if (id === "coffee") {
+        playDeskSound(640, "triangle", 0.07);
+        setCoffeeDrinkCount((c) => c + 1);
+
+        if (resetTimerRef.current) {
+          clearTimeout(resetTimerRef.current);
+          resetTimerRef.current = null;
+        }
+
+        setCoffeeCount((prev) => {
+          const next = prev >= MAX_COFFEES ? 1 : prev + 1;
+          if (next === MAX_COFFEES) {
+            setCoffeeStatus("3/3 · Caffeine Addict badge unlocked.");
+            window.dispatchEvent(
+              new CustomEvent("achievement-unlock", { detail: { id: "caffeine-addict" } })
+            );
+            resetTimerRef.current = setTimeout(() => {
+              setCoffeeCount(0);
+              setCoffeeStatus("Refilled and ready for the next round.");
+            }, 1500);
+          } else {
+            const left = MAX_COFFEES - next;
+            setCoffeeStatus(`${next}/3 · ${left} more cup${left === 1 ? "" : "s"} for the badge.`);
+          }
+          return next;
+        });
+      }
+    },
+    [isDarkTheme, playDeskSound, setTheme]
+  );
+
+  const actions: {
+    id: DeskObjectId;
+    label: string;
+    icon: typeof Coffee;
+    hint?: string;
+  }[] = [
+    { id: "coffee", label: "Drink coffee", icon: Coffee },
+    { id: "lamp", label: "Switch theme", icon: Lightbulb },
+    { id: "keyboard", label: "Open search", icon: Search, hint: isMac ? "⌘K" : "Ctrl K" },
+    { id: "console", label: "Play Snake", icon: Gamepad2 },
+  ];
+
+  const animateAmbient = inView && tabVisible && !reducedMotion;
 
   return (
-    <section 
-      id="workspace" 
-      className="relative section-shell border-t border-border/30 py-20 bg-muted/20 overflow-hidden"
+    <section
+      ref={sectionRef}
+      id="workspace"
+      className="relative w-full section-line overflow-x-clip"
     >
-      {/* Background grids */}
-      <div 
-        className="absolute inset-0 pointer-events-none opacity-[0.02] dark:opacity-[0.04]"
-        style={{
-          backgroundImage: "radial-gradient(var(--primary) 1.5px, transparent 1.5px)",
-          backgroundSize: "24px 24px"
-        }}
-      />
+      <style>{`
+        @keyframes desk-steam-curl-a {
+          0% { transform: translateY(4px) translateX(0px); opacity: 0; }
+          25% { opacity: 0.9; }
+          75% { opacity: 0.45; }
+          100% { transform: translateY(-16px) translateX(-4px); opacity: 0; }
+        }
+        @keyframes desk-steam-curl-b {
+          0% { transform: translateY(5px) translateX(0px); opacity: 0; }
+          30% { opacity: 0.78; }
+          80% { opacity: 0.35; }
+          100% { transform: translateY(-18px) translateX(4px); opacity: 0; }
+        }
+        .desk-steam-1 {
+          animation: desk-steam-curl-a 4.8s ease-in-out infinite;
+          transform-box: fill-box;
+          transform-origin: center bottom;
+        }
+        .desk-steam-2 {
+          animation: desk-steam-curl-b 5.6s ease-in-out 1.4s infinite;
+          transform-box: fill-box;
+          transform-origin: center bottom;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .desk-steam-1,
+          .desk-steam-2 {
+            animation: none !important;
+          }
+        }
+      `}</style>
 
-      <div className="relative z-10 max-w-5xl mx-auto flex flex-col lg:flex-row items-center gap-12">
-        
-        {/* Workspace copy and stats */}
-        <div className="w-full lg:w-[42%] flex flex-col gap-6 text-center lg:text-left">
-          <span className="section-eyebrow justify-center lg:justify-start">
-            <Sparkles className="h-3.5 w-3.5 text-primary" />
-            Interactive Workspace
-          </span>
-          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-foreground">
-            Explore My <span className="orange-text">Virtual Desk</span>
-          </h2>
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
-            Click on items around my desk workspace to interact with the environment. Toggle light settings, refuel coffee levels, check out git history, or play a quick arcade game.
-          </p>
+      <div className="mx-auto w-full max-w-[1400px] px-5 sm:px-8 lg:px-14 py-14 sm:py-18 lg:py-24">
+        {/*
+          Desktop (lg+): ~34% copy left, ~66% illustration right, vertically centered.
+          Mobile (< lg): heading/intro → full-width desk → 2×2 buttons → coffee meter.
+        */}
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(300px,34%)_1fr] items-center gap-6 sm:gap-8 lg:gap-12">
+          {/* Heading & invitation */}
+          <motion.div
+            initial={reducedMotion ? false : { opacity: 0.01, y: 12 }}
+            animate={entered || reducedMotion ? { opacity: 1, y: 0 } : undefined}
+            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+            className="order-1 lg:col-start-1 lg:row-start-1 lg:self-end space-y-4 lg:space-y-5"
+          >
+            <p className="inline-flex items-center gap-2.5 font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-muted-foreground">
+              <span className="inline-block h-[2px] w-6 rounded-full bg-primary" aria-hidden="true" />
+              <span>Interactive Workspace</span>
+            </p>
 
-          {/* Interactive controls overview */}
-          <div className="grid grid-cols-2 gap-3.5 pt-2 text-left">
-            <div 
-              onClick={handleCoffeeClick}
-              className="p-3 bg-card border border-border/60 rounded-xl hover:border-primary/40 cursor-pointer transition-all duration-200"
-            >
-              <div className="flex items-center gap-2 text-primary font-semibold text-xs mb-1.5">
-                <Coffee className="h-3.5 w-3.5" />
-                <span>Coffee Mug</span>
-              </div>
-              <span className="text-[10px] text-muted-foreground block">
-                Refuel caffeine levels. Drink 3 mugs for badge!
-              </span>
-            </div>
+            <h2 className="font-bold tracking-[-0.045em] leading-[1.0] text-foreground text-[clamp(2.15rem,9vw,2.75rem)] lg:text-[clamp(2.9rem,4.3vw,4.15rem)]">
+              <span className="block">Explore my</span>
+              <span className="block text-[var(--accent-text)] whitespace-nowrap">virtual desk.</span>
+            </h2>
 
-            <div 
-              onClick={handleLampClick}
-              className="p-3 bg-card border border-border/60 rounded-xl hover:border-primary/40 cursor-pointer transition-all duration-200"
-            >
-              <div className="flex items-center gap-2 text-primary font-semibold text-xs mb-1.5">
-                <Lightbulb className="h-3.5 w-3.5" />
-                <span>Desk Lamp</span>
-              </div>
-              <span className="text-[10px] text-muted-foreground block">
-                Click switch to toggle portfolio theme.
-              </span>
-            </div>
+            <p className="max-w-[36ch] text-[15.5px] sm:text-[16.5px] leading-[1.58] text-muted-foreground">
+              Switch on the lamp, grab a coffee, or take a break with a game of Snake.
+            </p>
+          </motion.div>
 
-            <div 
-              onClick={handleKeyboardClick}
-              className="p-3 bg-card border border-border/60 rounded-xl hover:border-primary/40 cursor-pointer transition-all duration-200"
-            >
-              <div className="flex items-center gap-2 text-primary font-semibold text-xs mb-1.5">
-                <Keyboard className="h-3.5 w-3.5" />
-                <span>PC & Keyboard</span>
-              </div>
-              <span className="text-[10px] text-muted-foreground block">
-                Click keyboard to open search overlay command HUD.
-              </span>
-            </div>
-
-            <div 
-              onClick={handleGamepadClick}
-              className="p-3 bg-card border border-border/60 rounded-xl hover:border-primary/40 cursor-pointer transition-all duration-200"
-            >
-              <div className="flex items-center gap-2 text-primary font-semibold text-xs mb-1.5">
-                <Gamepad className="h-3.5 w-3.5" />
-                <span>Retro Console</span>
-              </div>
-              <span className="text-[10px] text-muted-foreground block">
-                Toggles retro Snake game emulator directly.
-              </span>
-            </div>
-          </div>
-
-          {/* Coffee Caffeine level HUD bar */}
-          <div className="p-4 rounded-xl border border-border/40 bg-card/60 flex flex-col gap-2 mt-2 text-left">
-            <div className="flex justify-between items-center text-xs font-bold text-foreground">
-              <span className="flex items-center gap-1.5">
-                <Coffee className="h-4 w-4 text-primary" />
-                CAFFEINE SATURATION
-              </span>
-              <span className="font-mono text-primary">{caffeineLevel}%</span>
-            </div>
-            <div className="h-2.5 w-full bg-muted border border-border/20 rounded-full overflow-hidden">
-              <motion.div
-                className="h-full bg-gradient-to-r from-amber-600 to-primary"
-                animate={{ width: `${caffeineLevel}%` }}
-                transition={{ type: "spring", stiffness: 100, damping: 15 }}
-              />
-            </div>
-            <span className="text-[9px] text-muted-foreground leading-normal block">
-              {coffeeClicks === 0 
-                ? "Click mug to drink some code-fueling coffee." 
-                : `${coffeeClicks} mug${coffeeClicks > 1 ? "s" : ""} consumed. Consuming 3 refills unlocks achievement.`
-              }
-            </span>
-          </div>
-        </div>
-
-        {/* Workspace Visual Drawing (Isometric SVG mockup) */}
-        <div className="w-full lg:w-[58%] flex items-center justify-center relative select-none">
-          <div className="relative w-full aspect-[4/3] max-w-[500px]">
-            {/* Ambient lamp glow backdrop */}
-            <div 
-              className="absolute pointer-events-none rounded-full bg-primary/20 blur-[60px] transition-opacity duration-300"
-              style={{
-                top: "15%",
-                left: "25%",
-                width: "160px",
-                height: "160px",
-                opacity: isLampOn ? 0.7 : 0
-              }}
+          {/* Interactive inline SVG scene (66% width on desktop) */}
+          <motion.div
+            initial={reducedMotion ? false : { opacity: 0.01, y: 18 }}
+            animate={entered || reducedMotion ? { opacity: 1, y: 0 } : undefined}
+            transition={{ duration: 0.62, ease: [0.22, 1, 0.36, 1] }}
+            className="order-2 lg:col-start-2 lg:row-start-1 lg:row-span-2 w-full"
+          >
+            <DeskScene
+              isLampOn={isLampOn}
+              isDarkTheme={isDarkTheme}
+              activeObject={activeObject}
+              onActiveChange={setActiveObject}
+              onActivate={activate}
+              lampPressCount={lampPressCount}
+              coffeeDrinkCount={coffeeDrinkCount}
+              keyboardPressCount={keyboardPressCount}
+              consolePressCount={consolePressCount}
+              wallGlowY={wallGlowY}
+              wallpaperY={wallpaperY}
+              animateAmbient={animateAmbient}
+              reducedMotion={reducedMotion}
+              isCompact={isCompact}
+              entered={entered}
+              isMac={isMac}
             />
+          </motion.div>
 
-            {/* Visual Workspace SVG drawing */}
-            <svg 
-              viewBox="0 0 400 300" 
-              className="w-full h-full drop-shadow-xl overflow-visible"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              {/* DESK BASE */}
-              <polygon points="50,220 200,140 350,220 200,300" fill="var(--card)" stroke="var(--border)" strokeWidth="1.5" />
-              <polygon points="50,220 200,300 200,310 50,230" fill="color-mix(in srgb, var(--card) 85%, black)" stroke="var(--border)" strokeWidth="1" />
-              <polygon points="350,220 200,300 200,310 350,230" fill="color-mix(in srgb, var(--card) 75%, black)" stroke="var(--border)" strokeWidth="1" />
+          {/* Compact 2×2 action buttons + 3-segment coffee meter */}
+          <motion.div
+            initial={reducedMotion ? false : { opacity: 0.01, y: 10 }}
+            animate={entered || reducedMotion ? { opacity: 1, y: 0 } : undefined}
+            transition={{ duration: 0.45, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            className="order-3 lg:col-start-1 lg:row-start-2 lg:self-start space-y-5 pt-1"
+          >
+            {/* 2×2 action group with subtle hairline dividers */}
+            <div className="grid grid-cols-2 rounded-xl border border-border overflow-hidden divide-border">
+              {actions.map((action, idx) => {
+                const Icon = action.icon;
+                const isActive = activeObject === action.id;
+                const borderClasses =
+                  idx === 0
+                    ? "border-r border-b border-border"
+                    : idx === 1
+                    ? "border-b border-border"
+                    : idx === 2
+                    ? "border-r border-border"
+                    : "";
 
-              {/* LAPTOP / MONITOR */}
-              <g className="cursor-pointer group" onClick={handleKeyboardClick}>
-                {/* Stand */}
-                <polygon points="180,185 220,185 210,195 190,195" fill="#475569" />
-                {/* Frame back */}
-                <polygon points="150,120 250,120 250,180 150,180" fill="#334155" stroke="var(--border)" strokeWidth="1" />
-                {/* Screen */}
-                <polygon points="154,124 246,124 246,176 154,176" fill="#0b0f19" />
-                {/* Glowing Code line mockups */}
-                <line x1="160" y1="132" x2="210" y2="132" stroke="var(--primary)" strokeWidth="2.5" strokeLinecap="round" className="animate-[pulse_1s_infinite]" />
-                <line x1="160" y1="140" x2="190" y2="140" stroke="#10b981" strokeWidth="2" strokeLinecap="round" />
-                <line x1="170" y1="148" x2="230" y2="148" stroke="#ef4444" strokeWidth="2" strokeLinecap="round" />
-                <line x1="160" y1="156" x2="220" y2="156" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" />
-                <line x1="160" y1="164" x2="185" y2="164" stroke="#6366f1" strokeWidth="2.5" strokeLinecap="round" />
-                
-                {/* Screen Hover indicator */}
-                <polygon points="150,120 250,120 250,180 150,180" fill="var(--primary)" fillOpacity="0" className="group-hover:fill-opacity-5 transition-opacity" />
-              </g>
+                return (
+                  <button
+                    key={action.id}
+                    id={`desk-action-${action.id}`}
+                    type="button"
+                    onClick={() => activate(action.id)}
+                    onMouseEnter={() => setActiveObject(action.id)}
+                    onMouseLeave={() => setActiveObject(null)}
+                    onFocus={() => setActiveObject(action.id)}
+                    onBlur={() => setActiveObject(null)}
+                    className={`group flex min-h-[52px] items-center justify-between gap-2 px-3.5 sm:px-4 py-3 text-left text-[13.5px] font-medium transition-colors duration-150 cursor-pointer ${borderClasses} ${
+                      isActive
+                        ? "bg-muted text-foreground"
+                        : "bg-transparent text-muted-foreground hover:bg-muted/60 hover:text-foreground"
+                    }`}
+                  >
+                    <span className="inline-flex items-center gap-2.5 min-w-0">
+                      <Icon
+                        className={`h-4 w-4 shrink-0 transition-colors duration-150 ${
+                          isActive
+                            ? "text-[var(--accent-text)]"
+                            : "text-muted-foreground group-hover:text-[var(--accent-text)]"
+                        }`}
+                        strokeWidth={1.75}
+                        aria-hidden="true"
+                      />
+                      <span className="truncate">{action.label}</span>
+                    </span>
+                    {action.hint && (
+                      <kbd className="hidden sm:inline-flex lg:hidden xl:inline-flex shrink-0 items-center rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] font-medium text-muted-foreground">
+                        {action.hint}
+                      </kbd>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
 
-              {/* KEYBOARD */}
-              <g className="cursor-pointer group" onClick={handleKeyboardClick}>
-                <polygon points="170,225 230,225 220,240 160,240" fill="#1e293b" stroke="var(--border)" strokeWidth="1" />
-                {/* Space bar decal */}
-                <polygon points="185,235 205,235 203,238 183,238" fill="var(--primary)" />
-                {/* Group hover glow */}
-                <polygon points="170,225 230,225 220,240 160,240" fill="var(--primary)" fillOpacity="0" className="group-hover:fill-opacity-10 transition-opacity" />
-              </g>
+            {/* Compact 3-segment coffee meter */}
+            <div className="space-y-2" aria-live="polite" aria-atomic="true">
+              <div className="flex items-center justify-between text-[12px]">
+                <span className="font-mono font-medium text-foreground">
+                  Coffee · {coffeeCount}/{MAX_COFFEES}
+                </span>
+                <span className="font-mono text-[11px] text-muted-foreground">
+                  {coffeeCount === MAX_COFFEES ? "Badge unlocked" : isLampOn ? "Lamp on" : "Daylight"}
+                </span>
+              </div>
 
-              {/* DESK LAMP */}
-              <g className="cursor-pointer group" onClick={handleLampClick}>
-                {/* Base */}
-                <ellipse cx="110" cy="180" rx="12" ry="6" fill="#475569" stroke="var(--border)" />
-                {/* Stem */}
-                <path d="M 110 178 Q 100 140 115 120" fill="none" stroke="#64748b" strokeWidth="3.5" />
-                {/* Shade */}
-                <polygon points="105,120 125,115 135,130 115,135" fill={isLampOn ? "var(--primary)" : "#334155"} stroke="var(--border)" strokeWidth="1" />
-                {/* Light Beam glow cone */}
-                {isLampOn && (
-                  <polygon points="120,132 180,240 110,240" fill="url(#lamp-glow)" className="pointer-events-none mix-blend-screen" />
-                )}
-                {/* Bulb node glow */}
-                <circle cx="120" cy="128" r="4.5" fill={isLampOn ? "#fbbf24" : "#475569"} className={isLampOn ? "animate-pulse" : ""} />
-              </g>
+              <div className="grid grid-cols-3 gap-1.5" role="progressbar" aria-label="Coffee progress" aria-valuenow={coffeeCount} aria-valuemin={0} aria-valuemax={MAX_COFFEES}>
+                {[1, 2, 3].map((step) => {
+                  const filled = coffeeCount >= step;
+                  return (
+                    <span
+                      key={step}
+                      className={`h-1.5 rounded-full transition-colors duration-300 ${
+                        filled ? "bg-primary" : "bg-muted border border-border"
+                      }`}
+                    />
+                  );
+                })}
+              </div>
 
-              {/* COFFEE MUG */}
-              <g className="cursor-pointer group" onClick={handleCoffeeClick}>
-                {/* Handle */}
-                <ellipse cx="264" cy="225" rx="5" ry="7" fill="none" stroke="#64748b" strokeWidth="2.5" />
-                {/* Body */}
-                <ellipse cx="275" cy="225" rx="7" ry="4" fill="var(--border)" />
-                <path d="M 268 225 L 268 240 Q 275 245 282 240 L 282 225 Z" fill="#92400e" stroke="var(--border)" strokeWidth="1" />
-                <ellipse cx="275" cy="225" rx="6.5" ry="3.5" fill="#451a03" /> {/* liquid */}
-                
-                {/* Coffee steam rings */}
-                {steamParticles.map((_, i) => (
-                  <path
-                    key={i}
-                    d="M 275 220 Q 272 212 277 205 Q 274 198 276 190"
-                    fill="none"
-                    stroke="var(--primary)"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    className="animate-[pulse_1.5s_infinite]"
-                    style={{
-                      opacity: 0.8,
-                      transform: `translateY(-${i * 4}px) scale(${1 - i * 0.1})`,
-                    }}
-                  />
-                ))}
-              </g>
-
-              {/* RETRO ARCADE CONSOLE GAMEPAD */}
-              <g className="cursor-pointer group" onClick={handleGamepadClick}>
-                {/* Controller body */}
-                <polygon points="275,250 305,235 320,250 290,265" fill="#334155" stroke="var(--border)" strokeWidth="1.5" />
-                {/* Joypad buttons */}
-                <circle cx="288" cy="250" r="2.5" fill="var(--primary)" />
-                <circle cx="295" cy="246" r="2.5" fill="#ef4444" />
-                <circle cx="304" cy="251" r="3.5" fill="#1e293b" /> {/* D-Pad */}
-                {/* Wire leading to screen */}
-                <path d="M 290 238 Q 260 210 240 220" fill="none" stroke="#475569" strokeWidth="1.5" />
-                
-                {/* Controller Hover glow */}
-                <polygon points="275,250 305,235 320,250 290,265" fill="var(--primary)" fillOpacity="0" className="group-hover:fill-opacity-10 transition-opacity" />
-              </g>
-
-              {/* STACK OF BOOKS */}
-              <g className="cursor-pointer group" onClick={handleBooksClick}>
-                {/* Bottom book */}
-                <polygon points="240,195 285,175 315,190 270,210" fill="#1e3a8a" stroke="var(--border)" strokeWidth="1" />
-                <polygon points="240,195 270,210 270,214 240,199" fill="#0f172a" />
-                <polygon points="315,190 270,210 270,214 315,194" fill="#64748b" /> {/* white pages */}
-
-                {/* Middle book */}
-                <polygon points="244,188 289,168 319,183 274,203" fill="#065f46" stroke="var(--border)" strokeWidth="1" />
-                <polygon points="244,188 274,203 274,207 244,192" fill="#022c22" />
-                <polygon points="319,183 274,203 274,207 319,187" fill="#64748b" /> {/* white pages */}
-
-                {/* Top book */}
-                <polygon points="248,181 293,161 323,176 278,196" fill="var(--primary)" stroke="var(--border)" strokeWidth="1" />
-                <polygon points="248,181 278,196 278,200 248,185" fill="#7c2d12" />
-                <polygon points="323,176 278,196 278,200 323,180" fill="#64748b" /> {/* white pages */}
-
-                {/* Hover overlay */}
-                <polygon points="248,181 293,161 323,176 278,196" fill="white" fillOpacity="0" className="group-hover:fill-opacity-10 transition-opacity" />
-              </g>
-
-              {/* DEFINITIONS FOR GRADIENTS */}
-              <defs>
-                <linearGradient id="lamp-glow" x1="0" y1="0" x2="1" y2="1">
-                  <stop offset="0%" stopColor="var(--primary)" stopOpacity="0.45" />
-                  <stop offset="50%" stopColor="var(--primary)" stopOpacity="0.15" />
-                  <stop offset="100%" stopColor="var(--primary)" stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
-            </svg>
-          </div>
+              <p className="text-[12.5px] text-muted-foreground leading-snug">
+                {coffeeStatus}
+              </p>
+            </div>
+          </motion.div>
         </div>
       </div>
     </section>

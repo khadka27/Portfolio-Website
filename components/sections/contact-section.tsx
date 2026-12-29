@@ -53,11 +53,12 @@ const METHODS = [
 ];
 
 const SOCIALS = [
-  { icon: Github, href: "https://github.com/khadka27", label: "Abishek Khadka on GitHub" },
+  { icon: Github, href: "https://github.com/khadka27", label: "GitHub", ariaLabel: "Abishek Khadka on GitHub" },
   {
     icon: Linkedin,
     href: "https://linkedin.com/in/khadka27",
-    label: "Abishek Khadka on LinkedIn",
+    label: "LinkedIn",
+    ariaLabel: "Abishek Khadka on LinkedIn",
   },
 ];
 
@@ -133,15 +134,7 @@ export default function ContactSection() {
   };
 
   return (
-    <section id="contact" className="section-shell relative overflow-hidden">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-20 right-0 h-80 w-80 rounded-full bg-primary/8 blur-[100px] anim-blob"
-      />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute bottom-0 left-0 h-64 w-64 rounded-full bg-amber-400/6 blur-[80px] anim-blob-reverse"
-      />
+    <section id="contact" className="section-shell section-line relative">
 
       {/* ── Header ──────────────────────────── */}
       <div className="text-center mb-12 space-y-4 max-w-3xl mx-auto">
@@ -161,10 +154,9 @@ export default function ContactSection() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
-          className="text-3xl md:text-5xl font-extrabold tracking-tight text-foreground"
-          style={{ fontFamily: "var(--font-outfit)" }}
+          className="text-3xl md:text-5xl font-bold tracking-[-0.04em] text-foreground"
         >
-          Let&apos;s Work <span className="orange-text">Together</span>
+          Let&apos;s work <span className="orange-text">together</span>
         </motion.h2>
         <motion.p
           initial={{ opacity: 0, y: 20 }}
@@ -226,9 +218,10 @@ export default function ContactSection() {
                 href={s.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-medium text-muted-foreground hover:text-primary hover:border-primary/40 transition-all duration-200"
+                aria-label={s.ariaLabel}
+                className="flex min-h-[44px] items-center gap-2 rounded-xl border border-border bg-card px-4 py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground hover:border-[var(--border-strong)] transition-colors duration-200"
               >
-                <s.icon className="h-4 w-4" />
+                <s.icon className="h-4 w-4" aria-hidden="true" />
                 {s.label}
               </a>
             ))}
@@ -295,7 +288,7 @@ export default function ContactSection() {
                 />
               </div>
 
-              <button
+                <button
                 type="submit"
                 disabled={sending}
                 className="btn-primary w-full justify-center"
