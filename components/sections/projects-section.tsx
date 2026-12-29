@@ -3,7 +3,7 @@ import { getGithubRepos, type GitHubRepo } from "@/lib/github";
 import ProjectsGrid from "./projects-grid";
 import ProjectsHeader from "./projects-header";
 import CommitVisualizer from "./commit-visualizer";
-import GitBranchSimulator from "./git-branch-simulator";
+import GitPlayground from "@/components/git-playground/GitPlayground";
 import GitHubActivityFeed from "./github-activity-feed";
 import GitHubSkyline from "./github-skyline";
 
@@ -109,9 +109,9 @@ export default async function ProjectsSection({ repos: initialRepos }: ProjectsS
 
         {/* Existing lower interactive blocks preserved untouched */}
         {repos.length > 0 && (
-          <div className="mt-16 pt-12 border-t border-border/40 flex flex-col gap-6">
+          <div className="mt-16 pt-12 border-t border-border/40 flex flex-col gap-12">
             <CommitVisualizer />
-            <GitBranchSimulator />
+            <GitPlayground id="git-simulator" />
           </div>
         )}
 

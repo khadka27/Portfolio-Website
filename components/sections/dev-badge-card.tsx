@@ -3,7 +3,18 @@
 import type React from "react";
 import { useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
-import { RotateCw, ChevronDown } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  Blocks,
+  Check,
+  ChevronDown,
+  Cloud,
+  Cpu,
+  Layers,
+  RotateCw,
+  Sparkles,
+  User,
+} from "lucide-react";
 import { useReducedMotion } from "@/hooks/use-reduced-motion";
 
 interface DevBadgeCardProps {
@@ -11,12 +22,12 @@ interface DevBadgeCardProps {
   location?: string;
 }
 
-const DEV_CLASSES = [
-  "Frontend Wizard",
-  "Fullstack Architect",
-  "System Daemon",
-  "DevOps Specialist",
-  "Web3 Hacker",
+const DEV_CLASS_OPTIONS = [
+  { label: "Frontend Wizard", hint: "UI & Motion", icon: Sparkles },
+  { label: "Fullstack Architect", hint: "APIs & Systems", icon: Layers },
+  { label: "System Daemon", hint: "Low-level & CLI", icon: Cpu },
+  { label: "DevOps Specialist", hint: "Cloud & Infra", icon: Cloud },
+  { label: "Web3 Hacker", hint: "Contracts & dApps", icon: Blocks },
 ] as const;
 
 const TOTAL_BADGES = 5;
@@ -75,6 +86,46 @@ export default function DevBadgeCard({
   const [devClass, setDevClass] = useState<string>("Frontend Wizard");
   const [unlockedCount, setUnlockedCount] = useState(0);
   const [showProgress, setShowProgress] = useState(false);
+  const [classMenuOpen, setClassMenuOpen] = useState(false);
+  const [highlightedIdx, setHighlightedIdx] = useState(0);
+  const classDropdownRef = useRef<HTMLDivElement>(null);
+  const classTriggerRef = useRef<HTMLButtonElement>(null);
+
+  const activeClassOption =
+    DEV_CLASS_OPTIONS.find((opt) => opt.label === devClass) ?? DEV_CLASS_OPTIONS[0];
+  const ActiveClassIcon = activeClassOption.icon;
+
+  const initials = (guestName.trim() || "Guest Developer")
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() || "")
+    .join("") || "GD";
+
+  useEffect(() => {
+    if (!isFlipped) setClassMenuOpen(false);
+  }, [isFlipped]);
+
+  useEffect(() => {
+    if (!classMenuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (classDropdownRef.current && !classDropdownRef.current.contains(e.target as Node)) {
+        setClassMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        setClassMenuOpen(false);
+        classTriggerRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    window.addEventListener("keydown", onKeyDown, true);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      window.removeEventListener("keydown", onKeyDown, true);
+    };
+  }, [classMenuOpen]);
 
   const cleanLocation = location.replace(/,\s*/g, ", ").trim() || "Pokhara, Nepal";
 
@@ -168,7 +219,7 @@ export default function DevBadgeCard({
       const savedName = localStorage.getItem("visitor-pass-name");
       const savedClass = localStorage.getItem("visitor-pass-class");
       if (savedName) setGuestName(savedName.slice(0, 24));
-      if (savedClass && (DEV_CLASSES as readonly string[]).includes(savedClass)) {
+      if (savedClass && DEV_CLASS_OPTIONS.some((opt) => opt.label === savedClass)) {
         setDevClass(savedClass);
       }
     } catch {}
@@ -715,10 +766,10 @@ export default function DevBadgeCard({
                   </div>
                 </div>
 
-                {/* ━━━━━━━━ REVERSE FACE: Existing Visitor Pass Customization ━━━━━━━━ */}
+                {/* ━━━━━━━━ REVERSE FACE: Upgraded Visitor Pass Customizer ━━━━━━━━ */}
                 <div
                   aria-hidden={!isFlipped}
-                  className={`absolute inset-0 flex flex-col justify-between rounded-[6%] overflow-y-auto border border-white/15 bg-gradient-to-b from-[#161E2B] via-[#101620] to-[#0B0F16] text-[#FAF8F4] p-[7%] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),inset_0_-2px_0_rgba(0,0,0,0.55)] ${
+                  className={`absolute inset-0 flex flex-col justify-between rounded-[6%] overflow-hidden border border-white/15 bg-[radial-gradient(ellipse_at_top,var(--pg-accent-soft,rgba(255,130,62,0.14)),transparent_52%),linear-gradient(180deg,#161E2B_0%,#10151E_58%,#0B0F16_100%)] text-[#FAF8F4] p-[6.5%] shadow-[inset_0_1px_0_rgba(255,255,255,0.14),inset_0_-2px_0_rgba(0,0,0,0.55)] ${
                     !isFlipped ? "pointer-events-none" : ""
                   }`}
                   style={{
@@ -732,84 +783,264 @@ export default function DevBadgeCard({
                   }}
                 >
                   {/* Clearance below punched hole */}
-                  <div className="pt-[14%] space-y-4 flex-1 flex flex-col">
-                    <div className="flex items-center justify-between border-b border-white/12 pb-3">
-                      <h3 className="text-[16px] font-semibold tracking-[-0.02em] text-[#FAF8F4]">
-                        Make your visitor pass
-                      </h3>
-                      <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-primary">
+                  <div className="pt-[13%] flex-1 flex flex-col min-h-0">
+                    {/* Header */}
+                    <div className="flex items-center justify-between border-b border-white/10 pb-2.5">
+                      <div>
+                        <h3 className="text-[15.5px] font-semibold leading-tight tracking-[-0.025em] text-[#FAF8F4]">
+                          Make your visitor pass
+                        </h3>
+                        <p className="mt-0.5 text-[11px] text-white/55">
+                          Personalize your guest badge
+                        </p>
+                      </div>
+                      <span
+                        className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[9.5px] font-semibold uppercase tracking-[0.12em]"
+                        style={{
+                          borderColor: "color-mix(in srgb, var(--primary) 45%, transparent)",
+                          backgroundColor: "color-mix(in srgb, var(--primary) 14%, transparent)",
+                          color: "var(--primary)",
+                        }}
+                      >
+                        <span
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{ backgroundColor: "var(--primary)" }}
+                          aria-hidden="true"
+                        />
                         Guest
                       </span>
                     </div>
 
-                    {/* Live guest preview */}
-                    <div className="rounded-xl border border-white/12 bg-white/[0.04] px-4 py-3 space-y-0.5">
-                      <p className="font-mono text-[10px] uppercase tracking-[0.1em] text-white/60">
-                        Preview
-                      </p>
-                      <p className="text-[17px] font-semibold tracking-[-0.02em] text-white break-words">
-                        {displayGuestName}
-                      </p>
-                      <p className="font-mono text-[11px] text-primary">
-                        {devClass}
-                      </p>
-                    </div>
-
-                    {/* Pass holder name (16px to prevent mobile zoom) */}
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor={id("guest-name")}
-                        className="block font-mono text-[10.5px] uppercase tracking-[0.1em] text-white/70"
-                      >
-                        Pass holder name
-                      </label>
-                      <input
-                        ref={nameInputRef}
-                        id={id("guest-name")}
-                        type="text"
-                        maxLength={24}
-                        value={guestName}
-                        tabIndex={isFlipped ? 0 : -1}
-                        onChange={(e) => handleNameChange(e.target.value)}
-                        placeholder="Your name"
-                        className="w-full min-h-[44px] rounded-xl border border-white/18 bg-[#0A0E15] px-3.5 text-[16px] text-white placeholder:text-white/40 focus:border-[var(--primary)] focus:outline-none"
+                    {/* Live mini pass preview */}
+                    <div className="mt-3 relative overflow-hidden rounded-[var(--pg-radius-md,12px)] border border-white/12 bg-gradient-to-br from-white/[0.07] via-white/[0.03] to-transparent p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+                      <div
+                        className="pointer-events-none absolute -right-6 -top-6 h-20 w-20 rounded-full opacity-25 blur-xl"
+                        style={{ backgroundColor: "var(--primary)" }}
+                        aria-hidden="true"
                       />
+                      <div className="relative flex items-center gap-3">
+                        <div
+                          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[var(--pg-radius-sm,9px)] border border-white/15 font-mono text-[12px] font-bold tracking-tight"
+                          style={{
+                            backgroundColor: "color-mix(in srgb, var(--primary) 20%, #0E131B)",
+                            color: "var(--primary)",
+                          }}
+                          aria-hidden="true"
+                        >
+                          {initials}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[16px] font-semibold leading-tight tracking-[-0.02em] text-white">
+                            {displayGuestName}
+                          </p>
+                          <div
+                            className="mt-1 flex items-center gap-1.5 font-mono text-[11px]"
+                            style={{ color: "var(--primary)" }}
+                          >
+                            <ActiveClassIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
+                            <span className="truncate">{devClass}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="relative mt-2.5 flex items-center justify-between border-t border-white/10 pt-2 font-mono text-[9.5px] uppercase tracking-[0.1em] text-white/45">
+                        <span>Pass · khadka27</span>
+                        <span>{cleanLocation}</span>
+                      </div>
                     </div>
 
-                    {/* Developer class selector */}
-                    <div className="space-y-1.5">
-                      <label
-                        htmlFor={id("guest-class")}
-                        className="block font-mono text-[10.5px] uppercase tracking-[0.1em] text-white/70"
-                      >
-                        Developer class
-                      </label>
-                      <div className="relative">
-                        <select
-                          id={id("guest-class")}
-                          value={devClass}
-                          tabIndex={isFlipped ? 0 : -1}
-                          onChange={(e) => handleClassChange(e.target.value)}
-                          className="w-full min-h-[44px] appearance-none rounded-xl border border-white/18 bg-[#0A0E15] pl-3.5 pr-10 text-[16px] text-white focus:border-[var(--primary)] focus:outline-none cursor-pointer"
+                    {/* Controls */}
+                    <div className="mt-3.5 space-y-3">
+                      {/* Pass holder name (16px to prevent mobile zoom) */}
+                      <div className="space-y-1.5">
+                        <label
+                          htmlFor={id("guest-name")}
+                          className="block font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-white/65"
                         >
-                          {DEV_CLASSES.map((cls) => (
-                            <option key={cls} value={cls} className="bg-[#101620] text-white">
-                              {cls}
-                            </option>
-                          ))}
-                        </select>
-                        <ChevronDown
-                          aria-hidden="true"
-                          className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/65"
-                        />
+                          Pass holder name
+                        </label>
+                        <div className="relative">
+                          <User
+                            aria-hidden="true"
+                            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40"
+                          />
+                          <input
+                            ref={nameInputRef}
+                            id={id("guest-name")}
+                            type="text"
+                            maxLength={24}
+                            value={guestName}
+                            tabIndex={isFlipped ? 0 : -1}
+                            onChange={(e) => handleNameChange(e.target.value)}
+                            placeholder="Your name"
+                            className="w-full min-h-[44px] rounded-[var(--pg-radius-md,11px)] border border-white/14 bg-[#0A0E15]/90 pl-9 pr-3.5 text-[15px] text-white placeholder:text-white/35 transition-colors hover:border-white/25 focus:border-[var(--primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/20"
+                          />
+                        </div>
+                      </div>
+
+                      {/* Custom accessible Developer class dropdown */}
+                      <div ref={classDropdownRef} className="relative space-y-1.5">
+                        <label
+                          id={id("guest-class-label")}
+                          htmlFor={id("guest-class")}
+                          className="block font-mono text-[10px] font-medium uppercase tracking-[0.1em] text-white/65"
+                        >
+                          Developer class
+                        </label>
+
+                        <button
+                          ref={classTriggerRef}
+                          id={id("guest-class")}
+                          type="button"
+                          role="combobox"
+                          aria-haspopup="listbox"
+                          aria-expanded={classMenuOpen}
+                          aria-controls={id("guest-class-listbox")}
+                          aria-labelledby={`${id("guest-class-label")} ${id("guest-class")}`}
+                          tabIndex={isFlipped ? 0 : -1}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const idx = DEV_CLASS_OPTIONS.findIndex((o) => o.label === devClass);
+                            setHighlightedIdx(idx >= 0 ? idx : 0);
+                            setClassMenuOpen((v) => !v);
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+                              e.preventDefault();
+                              if (!classMenuOpen) {
+                                const idx = DEV_CLASS_OPTIONS.findIndex((o) => o.label === devClass);
+                                setHighlightedIdx(idx >= 0 ? idx : 0);
+                                setClassMenuOpen(true);
+                              } else {
+                                setHighlightedIdx((prev) =>
+                                  e.key === "ArrowDown"
+                                    ? (prev + 1) % DEV_CLASS_OPTIONS.length
+                                    : (prev - 1 + DEV_CLASS_OPTIONS.length) % DEV_CLASS_OPTIONS.length
+                                );
+                              }
+                            } else if (e.key === "Enter" || e.key === " ") {
+                              if (classMenuOpen) {
+                                e.preventDefault();
+                                handleClassChange(DEV_CLASS_OPTIONS[highlightedIdx].label);
+                                setClassMenuOpen(false);
+                              }
+                            } else if (e.key === "Home" && classMenuOpen) {
+                              e.preventDefault();
+                              setHighlightedIdx(0);
+                            } else if (e.key === "End" && classMenuOpen) {
+                              e.preventDefault();
+                              setHighlightedIdx(DEV_CLASS_OPTIONS.length - 1);
+                            }
+                          }}
+                          className={`flex w-full min-h-[44px] cursor-pointer items-center justify-between gap-2 rounded-[var(--pg-radius-md,11px)] border bg-[#0A0E15]/90 px-3 text-left text-[14.5px] text-white transition-all focus:outline-none ${
+                            classMenuOpen
+                              ? "border-[var(--primary)] ring-2 ring-[var(--primary)]/20"
+                              : "border-white/14 hover:border-white/25 focus-visible:border-[var(--primary)] focus-visible:ring-2 focus-visible:ring-[var(--primary)]/20"
+                          }`}
+                        >
+                          <span className="flex min-w-0 items-center gap-2.5">
+                            <span
+                              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[var(--pg-radius-sm,6px)]"
+                              style={{
+                                backgroundColor: "color-mix(in srgb, var(--primary) 16%, transparent)",
+                                color: "var(--primary)",
+                              }}
+                              aria-hidden="true"
+                            >
+                              <ActiveClassIcon className="h-3.5 w-3.5" />
+                            </span>
+                            <span className="truncate font-medium">{devClass}</span>
+                          </span>
+                          <ChevronDown
+                            aria-hidden="true"
+                            className={`h-4 w-4 shrink-0 text-white/60 transition-transform duration-200 ${
+                              classMenuOpen ? "rotate-180 text-[var(--primary)]" : ""
+                            }`}
+                          />
+                        </button>
+
+                        {/* Custom Popover Listbox (opens upward so all 5 options fit cleanly inside the badge) */}
+                        <AnimatePresence>
+                          {classMenuOpen && (
+                            <motion.ul
+                              id={id("guest-class-listbox")}
+                              role="listbox"
+                              aria-labelledby={id("guest-class-label")}
+                              initial={reducedMotion ? false : { opacity: 0, y: 6, scale: 0.98 }}
+                              animate={{ opacity: 1, y: 0, scale: 1 }}
+                              exit={reducedMotion ? undefined : { opacity: 0, y: 4, scale: 0.98 }}
+                              transition={{ duration: reducedMotion ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
+                              className="absolute inset-x-0 bottom-[calc(100%+6px)] z-40 overflow-hidden rounded-[var(--pg-radius-md,12px)] border border-white/16 bg-[#111722]/98 p-1.5 shadow-[0_18px_40px_rgba(0,0,0,0.65),0_0_0_1px_rgba(255,255,255,0.04)] backdrop-blur-md"
+                            >
+                              {DEV_CLASS_OPTIONS.map((opt, idx) => {
+                                const Icon = opt.icon;
+                                const isSelected = opt.label === devClass;
+                                const isHighlighted = idx === highlightedIdx;
+                                return (
+                                  <li
+                                    key={opt.label}
+                                    role="option"
+                                    aria-selected={isSelected}
+                                    onPointerEnter={() => setHighlightedIdx(idx)}
+                                    onClick={(e) => {
+                                      e.stopPropagation();
+                                      handleClassChange(opt.label);
+                                      setClassMenuOpen(false);
+                                      classTriggerRef.current?.focus();
+                                    }}
+                                    className={`flex cursor-pointer items-center justify-between gap-2 rounded-[var(--pg-radius-sm,8px)] px-2.5 py-2 transition-colors ${
+                                      isSelected
+                                        ? "bg-[color-mix(in_srgb,var(--primary)_16%,transparent)] text-white"
+                                        : isHighlighted
+                                          ? "bg-white/[0.08] text-white"
+                                          : "text-white/80 hover:bg-white/[0.06]"
+                                    }`}
+                                  >
+                                    <span className="flex min-w-0 items-center gap-2.5">
+                                      <Icon
+                                        aria-hidden="true"
+                                        className="h-3.5 w-3.5 shrink-0"
+                                        style={{
+                                          color: isSelected ? "var(--primary)" : "rgba(255,255,255,0.55)",
+                                        }}
+                                      />
+                                      <span className="min-w-0">
+                                        <span className="block truncate text-[13px] font-medium leading-tight">
+                                          {opt.label}
+                                        </span>
+                                        <span className="block truncate font-mono text-[9.5px] text-white/45">
+                                          {opt.hint}
+                                        </span>
+                                      </span>
+                                    </span>
+                                    {isSelected && (
+                                      <Check
+                                        aria-hidden="true"
+                                        className="h-3.5 w-3.5 shrink-0"
+                                        style={{ color: "var(--primary)" }}
+                                      />
+                                    )}
+                                  </li>
+                                );
+                              })}
+                            </motion.ul>
+                          )}
+                        </AnimatePresence>
                       </div>
                     </div>
                   </div>
 
                   {/* Saved state & badge footer */}
-                  <div className="pt-3 mt-4 border-t border-white/12 flex items-center justify-between font-mono text-[10.5px] text-white/65">
-                    <span>Saved in browser</span>
-                    <span>Badges: {unlockedCount}/{TOTAL_BADGES}</span>
+                  <div className="pt-2.5 mt-3 border-t border-white/10 flex items-center justify-between font-mono text-[10px] text-white/55">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className="h-1.5 w-1.5 rounded-full bg-emerald-400"
+                        aria-hidden="true"
+                      />
+                      Saved in browser
+                    </span>
+                    <span className="tabular-nums">
+                      Badges <strong className="text-white/85">{unlockedCount}/{TOTAL_BADGES}</strong>
+                    </span>
                   </div>
                 </div>
               </div>

@@ -38,6 +38,8 @@
   "exclude": [
     "node_modules",
     "public/Abishek-Code-Footer",
-    "public/Notes-UI-Kit"
+    "public/Notes-UI-Kit",
+    "public/mobile-menu",
+    "public/khadka27-Git-Playground"
   ]
 }
