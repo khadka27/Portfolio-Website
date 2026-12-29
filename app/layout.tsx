@@ -4,6 +4,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
 import { MotionProvider } from "@/components/motion-provider";
+import { PlaygroundProvider } from "@/components/playground-provider";
+import { PLAYGROUND_INIT_SCRIPT } from "@/lib/playground-settings";
 import Header from "@/components/header";
 import Footer from "@/components/footer";
 import MobileBottomNav from "@/components/mobile-bottom-nav";
@@ -69,6 +71,12 @@ export default function RootLayout({
             `,
           }}
         />
+        {/* Apply saved Dev Playground preferences before first paint */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: PLAYGROUND_INIT_SCRIPT,
+          }}
+        />
       </head>
       <body className="font-sans antialiased" suppressHydrationWarning>
         <ThemeProvider
@@ -78,24 +86,26 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <MotionProvider>
-            <JsonLd data={siteJsonLdGraph} />
-            <SkipToContent />
-            <ScrollProgress />
-            <div className="relative flex min-h-screen flex-col w-full">
-              <Header />
-              <div className="flex-1 pb-20 md:pb-0">{children}</div>
-              <Footer />
-            </div>
-            <MobileBottomNav />
-            <ScrollToTopButton />
-            <CommandMenu />
-            <Toaster />
-            <TerminalConsole />
-            <AchievementsTracker />
-            <ThemeConfigurator />
-            <RetroArcade />
-            <KonamiEasterEgg />
-            <SpotifyWidget />
+            <PlaygroundProvider>
+              <JsonLd data={siteJsonLdGraph} />
+              <SkipToContent />
+              <ScrollProgress />
+              <div className="relative flex min-h-screen flex-col w-full">
+                <Header />
+                <div className="flex-1 pb-20 md:pb-0">{children}</div>
+                <Footer />
+              </div>
+              <MobileBottomNav />
+              <ScrollToTopButton />
+              <CommandMenu />
+              <Toaster />
+              <TerminalConsole />
+              <AchievementsTracker />
+              <ThemeConfigurator />
+              <RetroArcade />
+              <KonamiEasterEgg />
+              <SpotifyWidget />
+            </PlaygroundProvider>
           </MotionProvider>
         </ThemeProvider>
       </body>

@@ -18,40 +18,33 @@ export const NAV_ITEMS = [
   { label: "Contact", id: "contact" },
 ] as const;
 
-function MonogramAK() {
+function Khadka27Logo({ className }: { className?: string }) {
   return (
     <svg
-      width="32"
-      height="32"
-      viewBox="0 0 32 32"
-      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="-4 -4 1361 274"
+      width={1361}
+      height={274}
       aria-hidden="true"
-      className="shrink-0"
+      focusable="false"
+      className={cn("h-[22px] w-auto shrink-0 sm:h-[25px]", className)}
     >
-      <rect
-        x="1"
-        y="1"
-        width="30"
-        height="30"
-        rx="8"
-        className="fill-[var(--card)] stroke-[var(--border-strong)]"
-        strokeWidth="1"
-      />
       <path
-        d="M7.5 22L12.1 10H14L18.6 22M9.2 18.1H16.9"
-        className="stroke-[var(--fg)]"
-        strokeWidth="1.9"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+        style={{ fill: "var(--primary)" }}
+        d="M0 266 115 10H196L86 266ZM144 163 175 92 273 0 295 20 312 5 334 27H351L226 140 350 266H237Z"
       />
-      <path
-        d="M20.2 10V22M25 10L20.5 16L25.4 22"
-        className="stroke-[var(--fg)]"
-        strokeWidth="1.9"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="25.6" cy="22" r="1.4" className="fill-[var(--primary)]" />
+      <g transform="translate(397 59)" style={{ fill: "var(--fg)" }}>
+        <g transform="translate(0 0)"><path d="M0 0H34V80L69 37H111L66 91 112 149H70L38 109 34 114V149H0Z" /></g>
+        <g transform="translate(119 0)"><path d="M0 0H34V50Q46 35 65 35C92 35 109 54 109 83V149H75V87C75 74 67 66 55 66C43 66 34 75 34 89V149H0Z" /></g>
+        <g transform="translate(236 0)"><path fillRule="evenodd" d="M86 37H119V149H86V137C78 146 67 151 53 151C22 151 0 126 0 93S22 35 53 35C67 35 78 40 86 49ZM34 93A26 27 0 1 0 86 93A26 27 0 1 0 34 93Z" /></g>
+        <g transform="translate(364 0)"><path fillRule="evenodd" d="M86 0H120V149H86V137Q74 151 53 151C22 151 0 126 0 93S22 35 53 35Q74 35 86 49ZM34 93A26 27 0 1 0 86 93A26 27 0 1 0 34 93Z" /></g>
+        <g transform="translate(497 0)"><path d="M0 0H34V80L69 37H111L66 91 112 149H70L38 109 34 114V149H0Z" /></g>
+        <g transform="translate(598 0)"><path fillRule="evenodd" d="M86 37H119V149H86V137C78 146 67 151 53 151C22 151 0 126 0 93S22 35 53 35C67 35 78 40 86 49ZM34 93A26 27 0 1 0 86 93A26 27 0 1 0 34 93Z" /></g>
+        <path
+          style={{ fill: "var(--primary)" }}
+          d="M729 149V122L788 67C796 59 800 52 800 45C800 35 792 28 781 28C770 28 763 35 762 48H728C730 16 750 -3 782 -3C813 -3 835 15 835 44C835 64 823 78 808 92L781 117H836V149ZM845 0H956V30L891 149H851L915 32H845Z"
+        />
+      </g>
     </svg>
   );
 }
@@ -60,6 +53,7 @@ export default function PortfolioHeader() {
   const [active, setActive] = useState("home");
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [playgroundOpen, setPlaygroundOpen] = useState(false);
   const [isMac, setIsMac] = useState(false);
   const rafRef = useRef<number>(0);
   const menuToggleRef = useRef<HTMLButtonElement>(null);
@@ -146,9 +140,18 @@ export default function PortfolioHeader() {
     window.dispatchEvent(new CustomEvent("open-command-menu"));
   };
 
+  useEffect(() => {
+    const sync = (e: Event) => {
+      const detail = (e as CustomEvent<{ open?: boolean }>).detail;
+      if (typeof detail?.open === "boolean") setPlaygroundOpen(detail.open);
+    };
+    window.addEventListener("playground-open-change", sync);
+    return () => window.removeEventListener("playground-open-change", sync);
+  }, []);
+
   const openSettings = () => {
     setMenuOpen(false);
-    window.dispatchEvent(new CustomEvent("open-theme-configurator"));
+    window.dispatchEvent(new CustomEvent("toggle-theme-configurator"));
   };
 
   const openAchievements = () => {
@@ -166,15 +169,15 @@ export default function PortfolioHeader() {
       )}
     >
       <div className="page-shell flex h-[72px] lg:h-[76px] items-center justify-between gap-4">
-        {/* ── Left: AK Monogram ──────────────────────── */}
+        {/* ── Left: khadka27 Brand Logo ──────────────── */}
         <Link
           id="header-logo-link"
           href="#home"
           onClick={(e) => scrollTo(e, "home")}
           aria-label="Abishek Khadka — Back to home"
-          className="inline-flex h-11 min-w-11 items-center gap-2.5 rounded-xl pr-2 text-foreground hover:opacity-90 transition-opacity cursor-pointer"
+          className="inline-flex h-11 shrink-0 items-center rounded-xl pr-2 text-foreground hover:opacity-90 transition-opacity cursor-pointer"
         >
-          <MonogramAK />
+          <Khadka27Logo />
           <span className="sr-only">Abishek Khadka</span>
         </Link>
 
@@ -238,9 +241,16 @@ export default function PortfolioHeader() {
             id="header-settings-button"
             type="button"
             onClick={openSettings}
-            aria-label="Open appearance settings"
-            title="Appearance settings"
-            className="hidden lg:inline-flex h-10 w-10 items-center justify-center rounded-xl border border-transparent text-muted-foreground hover:border-border hover:bg-muted hover:text-foreground transition-colors duration-200 cursor-pointer"
+            aria-label={playgroundOpen ? "Close Dev Playground" : "Open Dev Playground"}
+            aria-expanded={playgroundOpen}
+            aria-controls="dev-playground-panel"
+            title="Dev Playground"
+            className={cn(
+              "hidden lg:inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors duration-200 cursor-pointer",
+              playgroundOpen
+                ? "border-[var(--primary)] bg-[var(--pg-accent-soft)] text-[var(--accent-text)]"
+                : "border-transparent text-muted-foreground hover:border-border hover:bg-muted hover:text-foreground"
+            )}
           >
             <SlidersHorizontal className="h-[17px] w-[17px]" aria-hidden="true" />
           </button>
@@ -299,12 +309,10 @@ export default function PortfolioHeader() {
                   href="#home"
                   onClick={(e) => scrollTo(e, "home")}
                   aria-label="Abishek Khadka — Back to home"
-                  className="inline-flex h-11 items-center gap-2.5"
+                  className="inline-flex h-11 items-center"
                 >
-                  <MonogramAK />
-                  <span className="text-sm font-semibold text-foreground">
-                    Abishek Khadka
-                  </span>
+                  <Khadka27Logo />
+                  <span className="sr-only">Abishek Khadka</span>
                 </Link>
                 <button
                   ref={menuCloseRef}

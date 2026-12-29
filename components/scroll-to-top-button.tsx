@@ -5,13 +5,32 @@ import { ArrowUp } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 
 export default function ScrollToTopButton() {
-  const [visible, setVisible] = useState(false);
+  const [scrolledPast, setScrolledPast] = useState(false);
+  const [footerUpVisible, setFooterUpVisible] = useState(false);
 
   useEffect(() => {
-    const onScroll = () => setVisible(window.scrollY > 520);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    const sync = () => {
+      const scrolled = window.scrollY > 520;
+      setScrolledPast(scrolled);
+      const footerUp = document.getElementById("footer-scroll-to-top");
+      if (footerUp) {
+        const rect = footerUp.getBoundingClientRect();
+        const inView = rect.top < window.innerHeight && rect.bottom > 0;
+        setFooterUpVisible(inView);
+      } else {
+        setFooterUpVisible(false);
+      }
+    };
+    sync();
+    window.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
+    };
   }, []);
+
+  const visible = scrolledPast && !footerUpVisible;
 
   return (
     <AnimatePresence>
@@ -21,7 +40,7 @@ export default function ScrollToTopButton() {
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
           aria-label="Scroll to top"
           initial={{ opacity: 0, y: 20, scale: 0.85 }}
-          animate={{ opacity: 1, y: 0,  scale: 1 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 20, scale: 0.85 }}
           transition={{ duration: 0.2 }}
           whileHover={{ scale: 1.08 }}

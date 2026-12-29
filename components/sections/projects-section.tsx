@@ -18,16 +18,16 @@ const PROJECTS_SCOPE_VARS = `
   #projects {
     --proj-surface: #ffffff;
     --proj-sub: #595c62;
-    --proj-accent: #df5b1e;
-    --proj-rust: #a84210;
-    --proj-halo: rgba(209, 122, 78, 0.45);
+    --proj-accent: var(--primary, #df5b1e);
+    --proj-rust: var(--accent-text, #a84210);
+    --proj-halo: var(--pg-accent-selection, rgba(209, 122, 78, 0.45));
   }
   .dark #projects {
     --proj-surface: #191b1e;
     --proj-sub: #b9bbc2;
-    --proj-accent: #ff8747;
-    --proj-rust: #ff985c;
-    --proj-halo: rgba(255, 135, 71, 0.38);
+    --proj-accent: var(--primary, #ff8747);
+    --proj-rust: var(--accent-text, #ff985c);
+    --proj-halo: var(--pg-accent-selection, rgba(255, 135, 71, 0.38));
   }
   #projects .proj-float,
   #projects .proj-float-orbit,
@@ -117,17 +117,6 @@ export default async function ProjectsSection({ repos: initialRepos }: ProjectsS
 
         {/* 3D GitHub Contribution Skyline */}
         <div className="mt-16 pt-12 border-t border-border/40">
-          <div className="text-center mb-8">
-            <span className="section-eyebrow mb-4 inline-flex">
-              3D Contribution Skyline
-            </span>
-            <h3 className="text-xl font-extrabold text-foreground mt-3">
-              GitHub Activity — Last 52 Weeks
-            </h3>
-            <p className="text-sm text-muted-foreground mt-1">
-              Hover any bar to inspect contributions. Tilt shows depth over time.
-            </p>
-          </div>
           <GitHubSkyline />
         </div>
       </div>

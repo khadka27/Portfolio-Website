@@ -64,10 +64,6 @@
     "answer": "Yes, Abishek shares his thoughts and tutorials on his Medium blog. You can find links to his articles in the 'Writing' section of the portfolio."
   },
   {
-    "keywords": ["testimonials", "what do others say"],
-    "answer": "You can read what clients and colleagues say about working with Abishek in the 'Testimonials' section."
-  },
-  {
     "keywords": ["default_fallback_response"],
     "answer": "I'm sorry, I didn't quite understand that. Could you please rephrase your question? I can help with information about Abishek's skills, projects, experience, or how to contact him."
   }

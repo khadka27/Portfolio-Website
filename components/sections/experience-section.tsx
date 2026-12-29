@@ -140,20 +140,20 @@ const TABS: { id: TabId; label: string; icon: typeof Sparkles }[] = [
 const EXPERIENCE_SCOPE_VARS = `
   #experience {
     --exp-paper: #181a1d;
-    --exp-ink: #f97d40;
-    --exp-accent: #ff995a;
-    --exp-edge: rgba(255, 133, 59, 0.29);
-    --exp-soft: rgba(255, 133, 59, 0.055);
+    --exp-ink: var(--primary, #f97d40);
+    --exp-accent: var(--accent-text, #ff995a);
+    --exp-edge: var(--pg-accent-arc-dark, rgba(255, 133, 59, 0.29));
+    --exp-soft: var(--pg-accent-soft, rgba(255, 133, 59, 0.055));
     --exp-face: #383b40;
     --exp-base: #202126;
     --exp-muted: #a3a6b0;
   }
   :root:not(.dark) #experience {
     --exp-paper: #ffffff;
-    --exp-ink: #e8611e;
-    --exp-accent: #a8400d;
-    --exp-edge: rgba(237, 104, 33, 0.34);
-    --exp-soft: rgba(237, 104, 33, 0.065);
+    --exp-ink: var(--primary, #e8611e);
+    --exp-accent: var(--accent-text, #a8400d);
+    --exp-edge: var(--pg-accent-arc-light, rgba(237, 104, 33, 0.34));
+    --exp-soft: var(--pg-accent-soft, rgba(237, 104, 33, 0.065));
     --exp-face: #e6e5e0;
     --exp-base: #b6babd;
     --exp-muted: #60646c;

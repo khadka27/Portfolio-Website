@@ -27,10 +27,10 @@
   --color-popover-foreground: var(--card-fg);
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
-  --radius-sm: calc(var(--radius) - 4px);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  --radius-sm: var(--pg-radius-sm, 6px);
+  --radius-md: var(--pg-radius-md, 9px);
+  --radius-lg: var(--pg-radius-lg, 12px);
+  --radius-xl: var(--pg-radius-xl, 16px);
 }
 
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
@@ -49,31 +49,41 @@
   --muted-fg: #50545B;
   --secondary-fg: #2E3136;
 
-  /* Brand & Accent */
-  --primary-hue: 21;
-  --primary: #FF823E;
-  --primary-hover: #F2722C;
-  --primary-fg: #15100C;
-  --accent-text: #A83B0C;
-  --ridge-stroke: #C44D18;
-  --arc-stroke: rgba(168, 59, 12, 0.5);
+  /* Brand & Accent (bridged to Dev Playground root tokens) */
+  --pg-hue: 21;
+  --primary-hue: var(--pg-hue, 21);
+  --primary: var(--pg-accent, #FF823E);
+  --primary-hover: var(--pg-accent-hover, #F2722C);
+  --primary-fg: var(--pg-accent-fg, #15100C);
+  --accent-text: var(--pg-accent-text-light, #A83B0C);
+  --pg-accent-soft: var(--pg-accent-soft-light, rgba(168, 59, 12, 0.09));
+  --pg-blueprint-line: var(--pg-blueprint-light, rgba(168, 59, 12, 0.14));
+  --ridge-stroke: var(--pg-accent-text-light, #C44D18);
+  --arc-stroke: var(--pg-accent-arc-light, rgba(168, 59, 12, 0.5));
   --arc-echo: rgba(25, 26, 29, 0.1);
-  --disc-fill: rgba(255, 130, 62, 0.22);
+  --disc-fill: var(--pg-accent-disc-light, rgba(255, 130, 62, 0.22));
 
   /* Borders & Inputs */
   --border: #DDD8CE;
   --border-strong: #B9B2A5;
   --input: #D2CCC0;
-  --ring: #A83B0C;
+  --ring: var(--pg-accent-text-light, #A83B0C);
 
   /* Destructive */
   --destructive: #C93326;
   --destructive-fg: #FFFFFF;
 
   /* Misc */
-  --radius: 0.75rem;
+  --pg-radius: 12px;
+  --pg-radius-sm: 6px;
+  --pg-radius-md: 9px;
+  --pg-radius-lg: 12px;
+  --pg-radius-xl: 15px;
+  --radius: 12px;
   --font-inter: var(--font-geist-sans);
   --font-outfit: var(--font-geist-sans);
+  --font-display: var(--font-geist-sans);
+  --font-display-serif: Georgia, serif;
 
   color-scheme: light;
 }
@@ -92,19 +102,21 @@
   --muted-fg: #B8BBC2;
   --secondary-fg: #E4E2DD;
 
-  --primary: #FF823E;
-  --primary-hover: #FF9457;
-  --primary-fg: #15100C;
-  --accent-text: #FF823E;
-  --ridge-stroke: #FF823E;
-  --arc-stroke: rgba(255, 130, 62, 0.62);
+  --primary: var(--pg-accent, #FF823E);
+  --primary-hover: var(--pg-accent-hover, #FF9457);
+  --primary-fg: var(--pg-accent-fg, #15100C);
+  --accent-text: var(--pg-accent-text-dark, #FF823E);
+  --pg-accent-soft: var(--pg-accent-soft-dark, rgba(255, 130, 62, 0.12));
+  --pg-blueprint-line: var(--pg-blueprint-dark, rgba(255, 130, 62, 0.13));
+  --ridge-stroke: var(--pg-accent-text-dark, #FF823E);
+  --arc-stroke: var(--pg-accent-arc-dark, rgba(255, 130, 62, 0.62));
   --arc-echo: rgba(250, 248, 244, 0.09);
-  --disc-fill: rgba(255, 130, 62, 0.14);
+  --disc-fill: var(--pg-accent-disc-dark, rgba(255, 130, 62, 0.14));
 
   --border: rgba(250, 248, 244, 0.11);
   --border-strong: rgba(250, 248, 244, 0.24);
   --input: rgba(250, 248, 244, 0.16);
-  --ring: #FF823E;
+  --ring: var(--pg-accent-text-dark, #FF823E);
 
   --destructive: #E05245;
   --destructive-fg: #FFFFFF;
@@ -263,7 +275,7 @@ html {
 
   /* ── CARD BASE ── */
   .card-base {
-    border-radius: 14px;
+    border-radius: var(--pg-radius-lg, 14px);
     border: 1px solid var(--border);
     background-color: var(--card);
     transition: border-color 200ms cubic-bezier(0.22, 1, 0.36, 1),
@@ -295,7 +307,7 @@ html {
     justify-content: center;
     gap: 0.5rem;
     min-height: 48px;
-    border-radius: 12px;
+    border-radius: var(--pg-radius-md, 12px);
     background-color: var(--primary);
     color: var(--primary-fg);
     padding: 0.625rem 1.375rem;
@@ -319,7 +331,7 @@ html {
     justify-content: center;
     gap: 0.5rem;
     min-height: 48px;
-    border-radius: 12px;
+    border-radius: var(--pg-radius-md, 12px);
     border: 1px solid var(--border-strong);
     background-color: transparent;
     color: var(--fg);
@@ -346,7 +358,7 @@ html {
     align-items: center;
     gap: 0.45rem;
     min-height: 44px;
-    border-radius: 10px;
+    border-radius: var(--pg-radius-sm, 10px);
     color: var(--muted-fg);
     padding: 0.5rem 0.75rem;
     font-size: 0.875rem;
@@ -425,7 +437,7 @@ html {
   .field-input {
     width: 100%;
     height: 48px;
-    border-radius: 12px;
+    border-radius: var(--pg-radius-md, 12px);
     border: 1px solid var(--input);
     background-color: var(--bg);
     padding: 0 1rem;
@@ -443,7 +455,7 @@ html {
   }
   .field-textarea {
     width: 100%;
-    border-radius: 12px;
+    border-radius: var(--pg-radius-md, 12px);
     border: 1px solid var(--input);
     background-color: var(--bg);
     padding: 0.875rem 1rem;
@@ -687,7 +699,7 @@ html {
    SELECTION COLOR
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
 ::selection {
-  background: rgba(255, 130, 62, 0.28);
+  background: var(--pg-accent-selection, rgba(255, 130, 62, 0.28));
   color: var(--fg);
 }
 
@@ -713,17 +725,151 @@ html {
 }
 
 /* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-   THEME CONFIGURATOR BLUEPRINT GRID & MONOSPACE
+   DEV PLAYGROUND GLOBAL BLUEPRINT, TYPOGRAPHY & RADIUS PROPAGATION
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
-body.show-grid-blueprint {
+.pg-blueprint-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  pointer-events: none;
+  opacity: 0;
   background-image:
-    linear-gradient(to right, var(--border) 1px, transparent 1px),
-    linear-gradient(to bottom, var(--border) 1px, transparent 1px);
-  background-size: 48px 48px;
-  background-repeat: repeat;
+    linear-gradient(to right, var(--pg-blueprint-line, rgba(168, 59, 12, 0.14)) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--pg-blueprint-line, rgba(168, 59, 12, 0.14)) 1px, transparent 1px);
+  background-size: 32px 32px;
+  transition: opacity 180ms ease;
 }
 
-body.developer-font-active,
-body.developer-font-active * {
-  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace !important;
+html[data-blueprint="true"] .pg-blueprint-overlay {
+  opacity: 1;
+}
+
+@media print {
+  .pg-blueprint-overlay,
+  .pg-panel-root {
+    display: none !important;
+  }
+}
+
+html[data-developer-font="true"] {
+  --font-display: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-display-serif: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-inter: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-outfit: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-notes-serif: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ak-serif: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html[data-developer-font="true"] body,
+html[data-developer-font="true"] :is(
+  h1, h2, h3, h4, h5, h6,
+  p, a, span, li, dt, dd, label, button, input, textarea, select, option,
+  blockquote, figcaption, td, th, kbd, code, pre, small, strong, em,
+  .section-heading, .ak-notes, .ak-footer, .pg-panel,
+  [role="dialog"], [role="menu"], [role="listbox"], [role="tooltip"]
+) {
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html[data-developer-font="true"] :is(input, textarea)::placeholder {
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html[data-developer-font="true"] :is(h1, h2, h3, .section-heading) {
+  letter-spacing: -0.04em;
+}
+
+html[data-developer-font="true"] .ak-notes h2 em,
+html[data-developer-font="true"] #contact .ct-together,
+html[data-developer-font="true"] .ak-footer .ak-copy em {
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-style: italic;
+}
+
+/* Global corner radius propagation for cards, images, thumbnails, modals & form controls */
+:is(
+  .ak-notes .an-cover,
+  .ak-notes .an-leading,
+  .proj-card,
+  .proj-art,
+  #calculator .calc-panel,
+  #calculator .calc-tile,
+  #calculator .calc-btn,
+  #contact .ct-card,
+  #contact input,
+  #contact textarea,
+  #contact button[type="submit"],
+  #dev-badge-stage .rounded-\[24px\],
+  [role="dialog"]:not(#dev-playground-panel),
+  [role="menu"],
+  [role="listbox"]
+) {
+  border-radius: var(--pg-radius-lg, 12px);
+}
+
+.ak-notes .an-thumb,
+.proj-art {
+  border-radius: var(--pg-radius-md, 9px);
+}
+
+/* Smooth square/rounded adaptation for Tailwind rounded-xl/2xl/3xl UI containers when user adjusts Playground radius */
+html[style*="--pg-radius:"] :is(
+  .rounded-lg,
+  .rounded-xl,
+  .rounded-2xl,
+  .rounded-3xl,
+  .rounded-\[12px\],
+  .rounded-\[13px\],
+  .rounded-\[14px\],
+  .rounded-\[16px\],
+  .rounded-\[18px\],
+  .rounded-\[20px\],
+  .rounded-\[22px\],
+  .rounded-\[24px\]
+):not(.pg-panel):not([data-pg-keep-radius]) {
+  border-radius: var(--pg-radius-lg, 12px);
+}
+
+html[style*="--pg-radius:"] :is(
+  .rounded-md,
+  .rounded-\[8px\],
+  .rounded-\[9px\],
+  .rounded-\[10px\]
+):not([data-pg-keep-radius]) {
+  border-radius: var(--pg-radius-md, 9px);
+}
+
+/* ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+   COMMITS GRID KEYFRAMES (Tailwind v4)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ */
+@keyframes commit-highlight {
+  0% {
+    background-color: transparent;
+  }
+  100% {
+    background-color: var(--highlight);
+    border-color: transparent;
+  }
+}
+
+@keyframes commit-flash {
+  0% {
+    background-color: var(--card);
+  }
+  50% {
+    background-color: var(--highlight);
+  }
+  100% {
+    background-color: var(--card);
+  }
+}
+
+.animate-highlight {
+  animation: commit-highlight 0.6s ease forwards;
+}
+
+.animate-flash {
+  animation: commit-flash 0.6s ease forwards;
 }

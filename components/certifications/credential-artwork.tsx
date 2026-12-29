@@ -67,8 +67,8 @@ export default function CredentialArtwork({
           <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
         </radialGradient>
         <radialGradient id={id("stage-warm")} cx="72%" cy="84%" r="48%">
-          <stop offset="0%" stopColor="#FF823E" stopOpacity="0.16" />
-          <stop offset="100%" stopColor="#FF823E" stopOpacity="0" />
+          <stop offset="0%" stopColor="var(--primary, #FF823E)" stopOpacity="0.16" />
+          <stop offset="100%" stopColor="var(--primary, #FF823E)" stopOpacity="0" />
         </radialGradient>
 
         {/* Beveled graphite plate surfaces */}
@@ -88,7 +88,7 @@ export default function CredentialArtwork({
         </linearGradient>
         <linearGradient id={id("copper")} x1="0%" y1="0%" x2="100%" y2="0%">
           <stop offset="0%" stopColor="#FFB07F" />
-          <stop offset="50%" stopColor="#FF823E" />
+          <stop offset="50%" stopColor="var(--primary, #FF823E)" />
           <stop offset="100%" stopColor="#C9581E" />
         </linearGradient>
         <linearGradient id={id("cylinder-side")} x1="0%" y1="0%" x2="100%" y2="0%">
@@ -154,7 +154,7 @@ export default function CredentialArtwork({
                 strokeWidth="0.9"
               />
               {/* Port sockets */}
-              <circle cx={p.x + 70} cy={p.y + 9} r="4" fill="#121419" stroke="#FF823E" strokeWidth="1.3" />
+              <circle cx={p.x + 70} cy={p.y + 9} r="4" fill="#121419" stroke="var(--primary, #FF823E)" strokeWidth="1.3" />
               <line x1={p.x + 14} y1={p.y + 4} x2={p.x + 98} y2={p.y - 8} stroke="#FFFFFF" strokeOpacity="0.16" strokeWidth="1" />
             </motion.g>
           ))}
@@ -184,7 +184,7 @@ export default function CredentialArtwork({
               strokeWidth="1.2"
               strokeLinecap="round"
             />
-            <circle cx="320" cy="126" r="4.5" fill="#181B22" stroke="#FF823E" strokeWidth="1.8" />
+            <circle cx="320" cy="126" r="4.5" fill="#181B22" stroke="var(--primary, #FF823E)" strokeWidth="1.8" />
           </motion.g>
         </g>
       )}
@@ -197,7 +197,7 @@ export default function CredentialArtwork({
           {/* Main graphite browser frame */}
           <rect x="148" y="64" width="320" height="174" rx="14" fill={`url(#${id("plate-top")})`} stroke="#4D5566" strokeWidth="1.4" />
           <line x1="148" y1="94" x2="468" y2="94" stroke="#3B4252" strokeWidth="1" />
-          <circle cx="170" cy="79" r="3.5" fill="#FF823E" opacity="0.9" />
+          <circle cx="170" cy="79" r="3.5" fill="var(--primary, #FF823E)" opacity="0.9" />
           <circle cx="184" cy="79" r="3.5" fill="#646D80" opacity="0.7" />
           <circle cx="198" cy="79" r="3.5" fill="#646D80" opacity="0.7" />
           <rect x="220" y="72" width="160" height="14" rx="7" fill="#161920" stroke="#343B49" strokeWidth="0.9" />
@@ -213,7 +213,7 @@ export default function CredentialArtwork({
             <rect x="374" y="146" width="66" height="8" rx="4" fill="#FAF8F4" fillOpacity="0.65" />
             <rect x="374" y="164" width="106" height="6" rx="3" fill="#B8BBC2" fillOpacity="0.35" />
             <rect x="374" y="178" width="86" height="6" rx="3" fill="#B8BBC2" fillOpacity="0.25" />
-            <rect x="374" y="196" width="46" height="12" rx="6" fill="#FF823E" fillOpacity="0.9" />
+            <rect x="374" y="196" width="46" height="12" rx="6" fill="var(--primary, #FF823E)" fillOpacity="0.9" />
           </motion.g>
 
           {/* Copper design-token trace line */}
@@ -225,8 +225,8 @@ export default function CredentialArtwork({
             strokeLinejoin="round"
             {...traceProps}
           />
-          <circle cx="210" cy="144" r="4" fill="#181B22" stroke="#FF823E" strokeWidth="1.8" />
-          <circle cx="374" cy="192" r="4" fill="#181B22" stroke="#FF823E" strokeWidth="1.8" />
+          <circle cx="210" cy="144" r="4" fill="#181B22" stroke="var(--primary, #FF823E)" strokeWidth="1.8" />
+          <circle cx="374" cy="192" r="4" fill="#181B22" stroke="var(--primary, #FF823E)" strokeWidth="1.8" />
         </g>
       )}
 
@@ -273,14 +273,14 @@ export default function CredentialArtwork({
                   cy={n.y}
                   r={n.r}
                   fill={`url(#${id("plate-top")})`}
-                  stroke={n.active ? "#FF823E" : "#4C5566"}
+                  stroke={n.active ? "var(--primary, #FF823E)" : "#4C5566"}
                   strokeWidth={n.active ? 1.6 : 1.2}
                 />
                 <circle
                   cx={n.x}
                   cy={n.y}
                   r={n.r * 0.34}
-                  fill={n.active ? "#FF823E" : "#6A7385"}
+                  fill={n.active ? "var(--primary, #FF823E)" : "#6A7385"}
                   fillOpacity={n.active ? 0.92 : 0.6}
                 />
                 <path
@@ -322,7 +322,7 @@ export default function CredentialArtwork({
                   <rect key={s} x={198 + s * 14} y={y + 15} width="5" height="12" rx="2" fill="#12151B" />
                 ))}
                 {/* Status LEDs */}
-                <circle cx="422" cy={y + 21} r="3.5" fill={idx === 1 ? "#FF823E" : "#5F8A72"} />
+                <circle cx="422" cy={y + 21} r="3.5" fill={idx === 1 ? "var(--primary, #FF823E)" : "#5F8A72"} />
                 <circle cx="438" cy={y + 21} r="3.5" fill="#464E60" />
                 {/* Right port jack */}
                 <rect x="404" y={y + 17} width="8" height="8" rx="2" fill="#14171D" stroke="#687185" strokeWidth="0.9" />
@@ -339,7 +339,7 @@ export default function CredentialArtwork({
             strokeLinejoin="round"
             {...traceProps}
           />
-          <circle cx="492" cy="151" r="4.5" fill="#181B22" stroke="#FF823E" strokeWidth="1.8" />
+          <circle cx="492" cy="151" r="4.5" fill="#181B22" stroke="var(--primary, #FF823E)" strokeWidth="1.8" />
         </g>
       )}
 
@@ -380,7 +380,7 @@ export default function CredentialArtwork({
                   />
                 )}
                 {/* Indicator bar on front rim */}
-                <rect x="296" y={topY + 26} width="48" height="4" rx="2" fill={idx === 1 ? "#FF823E" : "#4D5668"} opacity="0.88" />
+                <rect x="296" y={topY + 26} width="48" height="4" rx="2" fill={idx === 1 ? "var(--primary, #FF823E)" : "#4D5668"} opacity="0.88" />
               </motion.g>
             );
           })}
@@ -394,8 +394,8 @@ export default function CredentialArtwork({
             fill="none"
             {...traceProps}
           />
-          <circle cx="432" cy="100" r="4" fill="#181B22" stroke="#FF823E" strokeWidth="1.8" />
-          <circle cx="432" cy="196" r="4" fill="#181B22" stroke="#FF823E" strokeWidth="1.8" />
+          <circle cx="432" cy="100" r="4" fill="#181B22" stroke="var(--primary, #FF823E)" strokeWidth="1.8" />
+          <circle cx="432" cy="196" r="4" fill="#181B22" stroke="var(--primary, #FF823E)" strokeWidth="1.8" />
         </g>
       )}
 
@@ -438,8 +438,8 @@ export default function CredentialArtwork({
             strokeLinejoin="round"
             {...traceProps}
           />
-          <circle cx="225" cy="208" r="4" fill="#181B22" stroke="#FF823E" strokeWidth="1.8" />
-          <circle cx="401" cy="208" r="4" fill="#181B22" stroke="#FF823E" strokeWidth="1.8" />
+          <circle cx="225" cy="208" r="4" fill="#181B22" stroke="var(--primary, #FF823E)" strokeWidth="1.8" />
+          <circle cx="401" cy="208" r="4" fill="#181B22" stroke="var(--primary, #FF823E)" strokeWidth="1.8" />
         </g>
       )}
 

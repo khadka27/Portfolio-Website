@@ -655,9 +655,15 @@ export default function DevBadgeCard({
                       }}
                       className="absolute left-[6%] top-[12.5%] flex items-center gap-2"
                     >
-                      <span className="inline-flex h-[26px] w-[26px] items-center justify-center rounded-[7px] border border-white/28 bg-white/8 text-[11px] font-bold tracking-[-0.04em] text-white">
-                        AK
-                        <span className="inline-block h-[4px] w-[4px] rounded-full bg-[#FF823E] ml-[0.5px] mt-[5px]" />
+                      <span className="inline-flex h-[26px] w-[26px] items-center justify-center rounded-[7px] border border-white/28 bg-[#101113]/70">
+                        <img
+                          src="/logo/khadka27-mark.svg"
+                          alt=""
+                          width={448}
+                          height={448}
+                          aria-hidden="true"
+                          className="h-[18px] w-[18px]"
+                        />
                       </span>
                       <div className="text-[12.5px] font-medium leading-[1.12] tracking-[-0.01em] text-white/95">
                         <span className="block">Developer</span>
@@ -731,7 +737,7 @@ export default function DevBadgeCard({
                       <h3 className="text-[16px] font-semibold tracking-[-0.02em] text-[#FAF8F4]">
                         Make your visitor pass
                       </h3>
-                      <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#FF823E]">
+                      <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-primary">
                         Guest
                       </span>
                     </div>
@@ -744,7 +750,7 @@ export default function DevBadgeCard({
                       <p className="text-[17px] font-semibold tracking-[-0.02em] text-white break-words">
                         {displayGuestName}
                       </p>
-                      <p className="font-mono text-[11px] text-[#FF823E]">
+                      <p className="font-mono text-[11px] text-primary">
                         {devClass}
                       </p>
                     </div>
@@ -766,7 +772,7 @@ export default function DevBadgeCard({
                         tabIndex={isFlipped ? 0 : -1}
                         onChange={(e) => handleNameChange(e.target.value)}
                         placeholder="Your name"
-                        className="w-full min-h-[44px] rounded-xl border border-white/18 bg-[#0A0E15] px-3.5 text-[16px] text-white placeholder:text-white/40 focus:border-[#FF823E] focus:outline-none"
+                        className="w-full min-h-[44px] rounded-xl border border-white/18 bg-[#0A0E15] px-3.5 text-[16px] text-white placeholder:text-white/40 focus:border-[var(--primary)] focus:outline-none"
                       />
                     </div>
 
@@ -784,7 +790,7 @@ export default function DevBadgeCard({
                           value={devClass}
                           tabIndex={isFlipped ? 0 : -1}
                           onChange={(e) => handleClassChange(e.target.value)}
-                          className="w-full min-h-[44px] appearance-none rounded-xl border border-white/18 bg-[#0A0E15] pl-3.5 pr-10 text-[16px] text-white focus:border-[#FF823E] focus:outline-none cursor-pointer"
+                          className="w-full min-h-[44px] appearance-none rounded-xl border border-white/18 bg-[#0A0E15] pl-3.5 pr-10 text-[16px] text-white focus:border-[var(--primary)] focus:outline-none cursor-pointer"
                         >
                           {DEV_CLASSES.map((cls) => (
                             <option key={cls} value={cls} className="bg-[#101620] text-white">

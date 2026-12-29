@@ -1,10 +1,25 @@
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 
+const MAX_MESSAGE_LENGTH = 2000;
+const MAX_NAME_LENGTH = 120;
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+function escapeHtml(value: string): string {
+  return value
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#39;");
+}
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { name, email, message } = body;
+    const name = typeof body?.name === "string" ? body.name.trim() : "";
+    const email = typeof body?.email === "string" ? body.email.trim() : "";
+    const message = typeof body?.message === "string" ? body.message.trim() : "";
 
     if (!name || !email || !message) {
       return NextResponse.json(
@@ -12,6 +27,31 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+
+    if (name.length > MAX_NAME_LENGTH) {
+      return NextResponse.json(
+        { error: `Name must be ${MAX_NAME_LENGTH} characters or fewer.` },
+        { status: 400 }
+      );
+    }
+
+    if (!EMAIL_RE.test(email)) {
+      return NextResponse.json(
+        { error: "Please provide a valid email address." },
+        { status: 400 }
+      );
+    }
+
+    if (message.length > MAX_MESSAGE_LENGTH) {
+      return NextResponse.json(
+        { error: `Message must be ${MAX_MESSAGE_LENGTH.toLocaleString("en-US")} characters or fewer.` },
+        { status: 400 }
+      );
+    }
+
+    const safeName = escapeHtml(name);
+    const safeEmail = escapeHtml(email);
+    const safeMessage = escapeHtml(message);
 
     let host = process.env.SMTP_HOST;
     let port = parseInt(process.env.SMTP_PORT || "587", 10);
@@ -112,11 +152,11 @@ export async function POST(request: Request) {
                               <tr>
                                 <td width="50%" style="vertical-align: top; padding-right: 10px;">
                                   <span style="font-size: 11px; font-weight: 700; color: #4b5563; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 6px;">Sender Name</span>
-                                  <span style="font-size: 15px; font-weight: 600; color: #1f2937; display: block;">${name}</span>
+                                  <span style="font-size: 15px; font-weight: 600; color: #1f2937; display: block;">${safeName}</span>
                                 </td>
                                 <td width="50%" style="vertical-align: top;">
                                   <span style="font-size: 11px; font-weight: 700; color: #4b5563; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 6px;">Sender Email</span>
-                                  <a href="mailto:${email}" style="font-size: 15px; font-weight: 600; color: #f97316; text-decoration: none; display: block;">${email}</a>
+                                  <a href="mailto:${safeEmail}" style="font-size: 15px; font-weight: 600; color: #f97316; text-decoration: none; display: block;">${safeEmail}</a>
                                 </td>
                               </tr>
                             </table>
@@ -127,7 +167,7 @@ export async function POST(request: Request) {
                         <tr>
                           <td style="padding-bottom: 32px;">
                             <span style="font-size: 11px; font-weight: 700; color: #4b5563; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 8px;">Message</span>
-                            <div style="font-size: 15px; line-height: 1.6; color: #374151; background-color: #f8fafc; border-left: 4px solid #f97316; padding: 20px; border-radius: 0 12px 12px 0; white-space: pre-wrap; font-family: inherit;">${message}</div>
+                            <div style="font-size: 15px; line-height: 1.6; color: #374151; background-color: #f8fafc; border-left: 4px solid #f97316; padding: 20px; border-radius: 0 12px 12px 0; white-space: pre-wrap; font-family: inherit;">${safeMessage}</div>
                           </td>
                         </tr>
 
@@ -137,7 +177,7 @@ export async function POST(request: Request) {
                             <table border="0" cellpadding="0" cellspacing="0">
                               <tr>
                                 <td align="center" style="border-radius: 12px; background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);">
-                                  <a href="mailto:${email}?subject=Re: Portfolio Inquiry" target="_blank" style="border: 1px solid #ea580c; border-radius: 12px; color: #ffffff; display: inline-block; font-size: 14px; font-weight: 700; padding: 14px 32px; text-decoration: none; text-transform: uppercase; letter-spacing: 0.05em; box-shadow: 0 4px 12px rgba(249, 115, 22, 0.2);">
+                                  <a href="mailto:${safeEmail}?subject=Re: Portfolio Inquiry" target="_blank" style="border: 1px solid #ea580c; border-radius: 12px; color: #ffffff; display: inline-block; font-size: 14px; font-weight: 700; padding: 14px 32px; text-decoration: none; text-transform: uppercase; letter-spacing: 0.05em; box-shadow: 0 4px 12px rgba(249, 115, 22, 0.2);">
                                     Reply Directly
                                   </a>
                                 </td>
@@ -195,7 +235,7 @@ export async function POST(request: Request) {
                   <tr>
                     <td style="padding: 32px; border-bottom: 1px solid #f0f2f5; text-align: center;">
                       <span style="font-size: 12px; font-weight: 700; color: #f97316; text-transform: uppercase; letter-spacing: 0.1em; display: block; margin-bottom: 8px;">Message Received</span>
-                      <h1 style="font-size: 24px; font-weight: 800; color: #111827; margin: 0; letter-spacing: -0.02em;">Thank You, ${name}!</h1>
+                      <h1 style="font-size: 24px; font-weight: 800; color: #111827; margin: 0; letter-spacing: -0.02em;">Thank You, ${safeName}!</h1>
                     </td>
                   </tr>
 
@@ -205,7 +245,7 @@ export async function POST(request: Request) {
                       <table border="0" cellpadding="0" cellspacing="0" width="100%">
                         <tr>
                           <td style="font-size: 15px; line-height: 1.6; color: #374151; padding-bottom: 24px;">
-                            Hi ${name},<br><br>
+                            Hi ${safeName},<br><br>
                             Thank you for reaching out! I've successfully received your message from my portfolio's contact form.
                             I review my inquiries daily and will get back to you as soon as possible—typically within 24 hours.
                           </td>
@@ -215,7 +255,7 @@ export async function POST(request: Request) {
                         <tr>
                           <td style="padding-bottom: 32px;">
                             <span style="font-size: 11px; font-weight: 700; color: #4b5563; text-transform: uppercase; letter-spacing: 0.05em; display: block; margin-bottom: 8px;">A copy of your message:</span>
-                            <div style="font-size: 14px; line-height: 1.6; color: #4b5563; background-color: #f8fafc; border-left: 4px solid #d1d5db; padding: 16px; border-radius: 0 8px 8px 0; white-space: pre-wrap; font-style: italic; font-family: inherit;">"${message}"</div>
+                            <div style="font-size: 14px; line-height: 1.6; color: #4b5563; background-color: #f8fafc; border-left: 4px solid #d1d5db; padding: 16px; border-radius: 0 8px 8px 0; white-space: pre-wrap; font-style: italic; font-family: inherit;">"${safeMessage}"</div>
                           </td>
                         </tr>
 

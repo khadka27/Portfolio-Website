@@ -119,21 +119,31 @@ export async function GET(request: NextRequest) {
   const rangeParam = request.nextUrl.searchParams.get("range");
   const range: WakaRange = rangeParam === "30d" ? "30d" : "7d";
   const daysCount = range === "30d" ? 30 : 7;
-  const apiKey = process.env.WAKATIME_API_KEY;
+  const oauthToken = process.env.WAKATIME_ACCESS_TOKEN?.trim();
+  const legacyKey = process.env.WAKATIME_API_KEY?.trim();
+  const credential = oauthToken || legacyKey;
 
-  if (apiKey) {
-    const authHeader = {
-      Authorization: `Basic ${Buffer.from(apiKey).toString("base64")}`,
+  if (credential) {
+    // WakaTime requires OAuth Bearer tokens (waka_tok_...) for reading stats/summaries;
+    // plugin API keys (waka_<uuid>) are restricted to editor heartbeats.
+    const useBearer = Boolean(oauthToken) || credential.startsWith("waka_tok_");
+    const authHeader: Record<string, string> = {
+      Authorization: useBearer
+        ? `Bearer ${credential}`
+        : `Basic ${Buffer.from(`${credential}:`).toString("base64")}`,
     };
     const endDate = getDateInTimezone(new Date(), DEFAULT_TIMEZONE);
     const startDate = shiftIsoDate(endDate, -(daysCount - 1));
+    let authRejected = false;
 
     // 1. Prefer summaries endpoint for exact daily time-series in Asia/Kathmandu
     try {
       const summariesUrl = `https://wakatime.com/api/v1/users/current/summaries?start=${startDate}&end=${endDate}&timezone=${encodeURIComponent(DEFAULT_TIMEZONE)}`;
       const res = await fetchWithTimeout(summariesUrl, authHeader);
 
-      if (res.ok) {
+      if (res.status === 401 || res.status === 403) {
+        authRejected = true;
+      } else if (res.ok) {
         const json = await res.json();
         const rows: any[] = Array.isArray(json?.data) ? json.data : [];
 
@@ -242,63 +252,75 @@ export async function GET(request: NextRequest) {
     }
 
     // 2. Fallback to WakaTime aggregate stats endpoint (omits daily line honestly)
-    try {
-      const statsSlug = range === "30d" ? "last_30_days" : "last_7_days";
-      const res = await fetchWithTimeout(
-        `https://wakatime.com/api/v1/users/current/stats/${statsSlug}`,
-        authHeader
-      );
-      if (res.ok) {
-        const data = await res.json();
-        const stats = data?.data;
-        if (stats) {
-          const totalSeconds = Number(stats.total_seconds || 0);
-          const dailyAverage = Number(
-            stats.daily_average != null ? stats.daily_average : totalSeconds / daysCount
-          );
-          const rawLangs: RawLanguage[] = Array.isArray(stats.languages) ? stats.languages : [];
-          const rawEditors: RawEditor[] = Array.isArray(stats.editors) ? stats.editors : [];
+    if (!authRejected) {
+      try {
+        const statsSlug = range === "30d" ? "last_30_days" : "last_7_days";
+        const res = await fetchWithTimeout(
+          `https://wakatime.com/api/v1/users/current/stats/${statsSlug}`,
+          authHeader
+        );
+        if (res.status === 401 || res.status === 403) {
+          authRejected = true;
+        } else if (res.ok) {
+          const data = await res.json();
+          const stats = data?.data;
+          if (stats) {
+            const totalSeconds = Number(stats.total_seconds || 0);
+            const dailyAverage = Number(
+              stats.daily_average != null ? stats.daily_average : totalSeconds / daysCount
+            );
+            const rawLangs: RawLanguage[] = Array.isArray(stats.languages) ? stats.languages : [];
+            const rawEditors: RawEditor[] = Array.isArray(stats.editors) ? stats.editors : [];
 
-          return NextResponse.json({
-            range,
-            supported_ranges: ["7d", "30d"] as WakaRange[],
-            timezone: stats.timezone || DEFAULT_TIMEZONE,
-            start_date: stats.start ? String(stats.start).slice(0, 10) : null,
-            end_date: stats.end ? String(stats.end).slice(0, 10) : null,
-            updated_at: new Date().toISOString(),
-            total_seconds: totalSeconds,
-            total_seconds_last_7_days: totalSeconds,
-            daily_average: dailyAverage,
-            daily: [] as DailyPoint[],
-            languages: rawLangs.map((l) => ({
-              name: l.name,
-              percent: Number(l.percent || 0),
-              total_seconds: Number(l.total_seconds || 0),
-              color: l.color || LANG_COLORS[l.name] || "#8b929f",
-            })),
-            editors: rawEditors.slice(0, 3).map((e) => ({
-              name: e.name,
-              percent: Math.round(Number(e.percent || 0)),
-            })),
-            streak_days: null,
-            best_day_seconds: Number(stats.best_day?.total_seconds || 0),
-            best_day: stats.best_day?.date || "",
-            formatted: {
-              total: formatRoundedHours(totalSeconds),
-              daily: formatRoundedHours(dailyAverage),
-            },
-            isMock: false,
-            isPartial: false,
-          });
+            return NextResponse.json({
+              range,
+              supported_ranges: ["7d", "30d"] as WakaRange[],
+              timezone: stats.timezone || DEFAULT_TIMEZONE,
+              start_date: stats.start ? String(stats.start).slice(0, 10) : null,
+              end_date: stats.end ? String(stats.end).slice(0, 10) : null,
+              updated_at: new Date().toISOString(),
+              total_seconds: totalSeconds,
+              total_seconds_last_7_days: totalSeconds,
+              daily_average: dailyAverage,
+              daily: [] as DailyPoint[],
+              languages: rawLangs.map((l) => ({
+                name: l.name,
+                percent: Number(l.percent || 0),
+                total_seconds: Number(l.total_seconds || 0),
+                color: l.color || LANG_COLORS[l.name] || "#8b929f",
+              })),
+              editors: rawEditors.slice(0, 3).map((e) => ({
+                name: e.name,
+                percent: Math.round(Number(e.percent || 0)),
+              })),
+              streak_days: null,
+              best_day_seconds: Number(stats.best_day?.total_seconds || 0),
+              best_day: stats.best_day?.date || "",
+              formatted: {
+                total: formatRoundedHours(totalSeconds),
+                daily: formatRoundedHours(dailyAverage),
+              },
+              isMock: false,
+              isPartial: false,
+            });
+          }
         }
+      } catch {
+        // Fall through to unavailable response below
       }
-    } catch {
-      // Live key configured but WakaTime unreachable → calm unavailable status
-      return NextResponse.json(
-        { error: "unavailable", supported_ranges: ["7d", "30d"] },
-        { status: 503 }
+    }
+
+    if (authRejected) {
+      console.warn(
+        "[wakatime] Request rejected (401/403). Use a Personal OAuth Token (WAKATIME_ACCESS_TOKEN) from https://wakatime.com/oauth instead of a plugin API key."
       );
     }
+
+    // Live credential configured but WakaTime failed or rejected the request → return unavailable instead of silent demo data
+    return NextResponse.json(
+      { error: "unavailable", supported_ranges: ["7d", "30d"] },
+      { status: 503 }
+    );
   }
 
   // Demo mode when no server API key is configured:

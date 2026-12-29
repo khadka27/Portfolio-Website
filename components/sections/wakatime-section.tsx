@@ -25,22 +25,22 @@ const WAKATIME_SCOPE_VARS = `
     --wk-panel: #ffffff;
     --wk-sub: #605f64;
     --wk-line: rgba(32, 34, 48, 0.11);
-    --wk-orange: #e96325;
-    --wk-accent: #a43f0c;
-    --wk-tint: #fff0e6;
+    --wk-orange: var(--primary, #e96325);
+    --wk-accent: var(--accent-text, #a43f0c);
+    --wk-tint: var(--pg-accent-soft, #fff0e6);
     --wk-grid: rgba(37, 38, 45, 0.14);
-    --wk-halo: #f6c9b1;
+    --wk-halo: var(--pg-accent-selection, #f6c9b1);
     --wk-shadow: 0 4px 13px rgba(41, 36, 23, 0.03);
   }
   .dark #wakatime {
     --wk-panel: #191b1e;
     --wk-sub: #b8bac3;
     --wk-line: rgba(255, 255, 255, 0.12);
-    --wk-orange: #ff8849;
-    --wk-accent: #ff9a63;
-    --wk-tint: rgba(255, 136, 73, 0.12);
+    --wk-orange: var(--primary, #ff8849);
+    --wk-accent: var(--accent-text, #ff9a63);
+    --wk-tint: var(--pg-accent-soft, rgba(255, 136, 73, 0.12));
     --wk-grid: rgba(255, 255, 255, 0.13);
-    --wk-halo: #733b24;
+    --wk-halo: var(--pg-accent-selection, #733b24);
     --wk-shadow: none;
   }
 `;
